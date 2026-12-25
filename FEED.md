@@ -32,6 +32,8 @@ setInterval(() => port.postMessage({ type: 'state', fps }), 1000);    // about o
 | `allow` | `{ words, caret }`: what the person allowed this pack |
 | `feed`, `pack_id`, `os` | `1`, your id, the same as `device.os` |
 
+**The person's own look.** `settings` may also carry `height` (25 to 300, percent of yours), `thickness` (50 to 400, percent of yours), `color` (`#RRGGBB`, `rainbow`, or empty for yours) and `place` (0 the bottom, 100 the middle, `null` for yours). They are missing when the person chose nothing. Follow the ones that make sense for your effect: people love to make it theirs.
+
 **`voice`**, about 60 times a second while the person speaks. Never the sound.
 
 | Field | What |
@@ -62,6 +64,7 @@ setInterval(() => port.postMessage({ type: 'state', fps }), 1000);    // about o
 
 | Message | When |
 |---|---|
+| `{ type: 'loading', progress }` | only for a large effect: how much is loaded, 0 to 1. You have 10 seconds to say `ready`, and every step forward gives you 10 more. The person sees the percentage. |
 | `{ type: 'ready' }` | once, after your first picture |
 | `{ type: 'state', fps }` | about once a second, the whole time. After 2 seconds of silence the stage closes the pack. |
 | `{ type: 'done' }` | when the finish is over and nothing is left to draw. The check waits a minute for it |

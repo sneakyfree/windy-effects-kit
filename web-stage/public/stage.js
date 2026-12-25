@@ -6,7 +6,7 @@
  *   stage.send({ type: 'moment', name: 'start', t: 0 });
  *   stage.close();
  *
- * onEvent gets: { type: 'ready' } | { type: 'state', fps } | { type: 'done' } | { type: 'failed', why }
+ * onEvent gets: { type: 'loading', progress } | { type: 'ready' } | { type: 'state', fps } | { type: 'done' } | { type: 'failed', why }
  *   why: 'no-load' (nothing drawn in time) | 'silent' (no state for 2 s) | 'navigated' (it left its page) | 'flood'
  * After 'failed' the frame is already gone. The page around it never waits for a pack.
  */
@@ -31,7 +31,7 @@ export function describeDevice(win = window) {
   };
 }
 
-export function openStage({ mount, url, packId, settings = DEFAULT_SETTINGS, seed = 1, onEvent = () => {}, limits = LIMITS,
+export function openStage({ mount, url, html, packId, settings = DEFAULT_SETTINGS, seed = 1, onEvent = () => {}, limits = LIMITS,
   device = describeDevice, allow = { words: false, caret: false } }) {
   const frame = document.createElement('iframe');
   frame.setAttribute('sandbox', 'allow-scripts');       // never allow-same-origin
@@ -40,7 +40,7 @@ export function openStage({ mount, url, packId, settings = DEFAULT_SETTINGS, see
   frame.setAttribute('title', `Effect pack ${packId}`);
   frame.tabIndex = -1;
 
-  let port = null, closed = false, ready = false, loads = 0;
+  let port = null, closed = false, ready = false, loads = 0, loaded = -1;
   let current = { ...settings };
   let lastSign = performance.now(), second = 0, inSecond = 0;
   const queue = [];
@@ -85,7 +85,10 @@ export function openStage({ mount, url, packId, settings = DEFAULT_SETTINGS, see
     if (now - second > 1000) { second = now; inSecond = 0; }
     if (++inSecond > limits.messagesPerSecond) { fail('flood'); return; }
     if (!data || typeof data !== 'object') return;
-    if (data.type === 'ready' && !ready) { ready = true; lastSign = now; onEvent({ type: 'ready' }); }
+    if (data.type === 'loading' && !ready) {       // a large pack buys time only by getting further
+      const progress = Math.min(1, Number(data.progress));
+      if (progress > loaded) { loaded = progress; lastSign = now; onEvent({ type: 'loading', progress }); }
+    } else if (data.type === 'ready' && !ready) { ready = true; lastSign = now; onEvent({ type: 'ready' }); }
     else if (data.type === 'state' && Number.isFinite(data.fps)) { lastSign = now; onEvent({ type: 'state', fps: Math.max(0, data.fps) }); }
     else if (data.type === 'done') { lastSign = now; onEvent({ type: 'done' }); }
   }
@@ -104,7 +107,7 @@ export function openStage({ mount, url, packId, settings = DEFAULT_SETTINGS, see
   window.addEventListener('message', takePort);
   document.addEventListener('visibilitychange', wake);
   frame.addEventListener('load', () => { loads += 1; if (loads > 1) fail('navigated'); });
-  frame.src = url;
+  if (html) frame.srcdoc = html; else frame.src = url;        // html: a pack that lies inside the app (phone-stage)
   mount.append(frame);
   observer.observe(mount);
 

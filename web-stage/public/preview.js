@@ -8,6 +8,7 @@ const voice = new Audio('/voice/north-wind.mp3');
 let stage = null, stopTake = () => {}, sound = false, again = 0, began = 0;
 $('name').textContent = pack.name || pack.id;
 
+const look = () => ({ height: Number($('height').value), color: $('color').value });
 function round() {
   stopTake(); voice.pause(); voice.currentTime = 0; began = performance.now();
   if (sound) voice.play().catch(() => { $('note').textContent = 'The browser did not start the sound. Press the button again.'; });
@@ -15,7 +16,7 @@ function round() {
 }
 function start() {
   clearTimeout(again); stopTake(); stage?.close(); $('note').textContent = '';
-  stage = openStage({ mount: $('stage'), url: pack.url, packId: pack.id, seed: Math.floor(Math.random() * 1e6), settings: { ...DEFAULT_SETTINGS, intensity: 1 },
+  stage = openStage({ mount: $('stage'), url: pack.url, packId: pack.id, seed: Math.floor(Math.random() * 1e6), settings: { ...DEFAULT_SETTINGS, intensity: 1, ...look() },
     device: () => ({ ...describeDevice(), ...(innerWidth < 600 ? { kind: 'phone', form: 'phone' } : {}) }),      // a narrow window plays a phone
     onEvent: (e) => { if (e.type === 'failed') { stopTake(); clearTimeout(again); $('note').textContent = `The stage closed the pack. ${WHY[e.why] || e.why}`; } else if (e.type === 'state') $('say').textContent = `${Math.round(e.fps)} pictures a second`; } });
   round(); $('start').textContent = 'Start again';
@@ -23,3 +24,4 @@ function start() {
 $('start').onclick = start;
 $('sound').onclick = () => { sound = !sound; $('sound').textContent = sound ? 'Turn sound off' : 'Turn sound on'; $('sound').setAttribute('aria-pressed', sound); if (stage) start(); };
 $('cancel').onclick = () => { if (!stage) return; stopTake(); voice.pause(); clearTimeout(again); stage.send({ type: 'moment', name: 'cancel', t: performance.now() - began, reason: 'esc' }); };
+for (const id of ['height', 'color']) $(id).oninput = () => stage?.settings(look());

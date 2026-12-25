@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // The kit's one tool.   new, preview, pictures, check: see USAGE
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +9,12 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url)), args = process.argv.slice(2), command = args.shift();
 const option = (name) => { const at = args.indexOf(name); return at < 0 ? null : args.splice(at, 2)[1] ?? ''; };
 const stop = (message) => { console.error(message); process.exit(2); };
-const USAGE = `node windy-effects.mjs new <folder> --name "North Wind" --by "Your Name"   a new pack that already works
+// MicroPython 1.29.0-6, by sha256.
+const ENGINE = {
+  'micropython.mjs': '26cc7a99064a16518ab9a695e848efb248bfce504aee56ae73b2af35f3dcbf8b',
+  'micropython.wasm': 'd5913c9327072e71d3e7a2e9384ea326f7d784bcc2f50a01b602c52bd2bdcafd',
+};
+const USAGE = `node windy-effects.mjs new <folder> --name "North Wind" --by "Your Name" [--python]   a new pack that already works
 node windy-effects.mjs preview <folder> [--open]                           see it move in your browser (--open opens it)
 node windy-effects.mjs pictures <folder> [--scene 1-5] [--at 1.5,3] [--white] [--reduce-motion]
                                          [--quality 1-3] [--battery-saver] [--out DIR]
@@ -29,12 +35,23 @@ async function form(dir) {
 }
 
 if (command === 'new') {
-  const name = option('--name'), by = option('--by'), id = option('--id'), dir = args[0] && resolve(args[0]);
+  const python = args.includes('--python') && args.splice(args.indexOf('--python'), 1).length > 0, name = option('--name'), by = option('--by'), id = option('--id'), dir = args[0] && resolve(args[0]);
   if (!dir || !name || !by) stop(USAGE);
   if (existsSync(dir)) stop(`${dir} is there already. Choose a new folder.`);
   const packId = id || basename(dir).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(packId) || packId.length > 63) stop('The id may hold small letters, digits and single hyphens, at most 63. Give one with --id my-pack.');
+  const engine = join(HERE, 'node_modules/@micropython/micropython-webassembly-pyscript');
+  if (python && !existsSync(engine)) stop('Run "npm install" in the kit\'s folder first.');
   cpSync(join(HERE, 'starter'), dir, { recursive: true });
+  if (python) {
+    cpSync(join(HERE, 'starter-python'), dir, { recursive: true });
+    for (const [file, sum] of Object.entries(ENGINE)) {
+      const bytes = readFileSync(join(engine, file));
+      if (createHash('sha256').update(bytes).digest('hex') !== sum) stop(`${file} is not the file this kit was made with. In the kit's folder: delete node_modules, then "npm ci".`);
+      writeFileSync(join(dir, file), bytes);
+    }
+    writeFileSync(join(dir, 'LICENSE'), `${readFileSync(join(dir, 'LICENSE'), 'utf8').trimEnd()}\n\nmicropython.mjs and micropython.wasm: MicroPython, https://micropython.org, MIT License, see LICENSE-micropython.txt.\n`);
+  }
   const skill = join(dir, 'SKILL.md'), text = readFileSync(skill, 'utf8');
   writeFileSync(skill, text.replace(/^id: .*$/m, () => `id: ${packId}`).replace(/^name: .*$/m, () => `name: ${JSON.stringify(name)}`).replace(/^version: .*$/m, 'version: 0.1.0').replace(/^author: .*$/m, () => `author: [{ name: ${JSON.stringify(by)} }]`).replace(/^# .*$/m, () => `# ${name.replace(/\s+/g, ' ')}`));
   const plain = name.replace(/[<>&*/]/g, ' ').replace(/\s+/g, ' ').trim(), edit = (file, change) => writeFileSync(join(dir, file), change(readFileSync(join(dir, file), 'utf8')));

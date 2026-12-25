@@ -32,7 +32,7 @@
 
   // ---- state -------------------------------------------------------------------------------------------------
   var W = 800, H = 600, dpr = 1;
-  var settings = { intensity: 1, volume: 1, reduce_flashing: false, reduce_motion: false, quality: 1 };
+  var settings = { intensity: 1, volume: 1, reduce_flashing: false, reduce_motion: false, quality: 1, height: 1, color: '' };
   var device = { kind: 'desktop', os: 'linux', form: 'computer', orientation: 'landscape', battery_saver: false };
   var scale = 1;                                 // sizes and speeds: the shorter screen side / 720, kept in 0.4..2
   var rand = mulberry32(0);
@@ -84,6 +84,8 @@
     if (typeof s.reduce_flashing === 'boolean') settings.reduce_flashing = s.reduce_flashing;
     if (typeof s.reduce_motion === 'boolean') settings.reduce_motion = s.reduce_motion;
     if (s.quality === 1 || s.quality === 2 || s.quality === 3) settings.quality = s.quality;
+    settings.height = s.height > 0 ? s.height / 100 : 1;          // the person's own look: missing = yours
+    settings.color = typeof s.color === 'string' ? s.color : '';
   }
 
   function resize(d) {
@@ -193,9 +195,10 @@
     // the voice glow along the bottom
     var level = glow.level * (0.4 + 0.6 * clamp01(settings.intensity));
     var band = phone() ? H * (0.01 + 0.05 * level) : H * (0.02 + 0.10 * level);
-    var hue = Math.round(210 - glow.pitch * 190);
+    band *= settings.height;
+    var hue = settings.color === 'rainbow' ? Math.round(lastT / 20) % 360 : Math.round(210 - glow.pitch * 190);
     g.globalAlpha = 0.15 + 0.45 * level;
-    g.fillStyle = 'hsl(' + hue + ', 90%, 55%)';
+    g.fillStyle = settings.color.charAt(0) === '#' ? settings.color : 'hsl(' + hue + ', 90%, 55%)';
     g.fillRect(0, H - band, W, band);
     // rings
     for (var j = 0; j < rings.length; j++) {

@@ -6,10 +6,18 @@ Your person says something like "find the Windy Effects kit on GitHub, I want to
 
 - **Start with one short message.** Ask what they do not know you need: what they want to see (what moves while they talk, what happens when their words land), and the name to show as its maker. If they already said one of these, do not ask it again. If they have no idea, offer three in one line each.
 - **Then work alone.** You run every command. Nothing for them to copy, paste, install or decide until there is something to look at.
-- **Plain words.** Say "effect", not pack, manifest, canvas or repository. Say how long: setting up about 2 minutes, the whole effect usually 30 to 60.
+- **Plain words.** Say "effect", not pack, manifest, canvas or repository. Say how long: a first version to watch is often there within a few minutes; polishing takes as long as they enjoy it.
 - **End by opening it on their screen** (step 8), not with a list of files.
 
 You need a computer on which you can run commands. Without one, say so instead of describing an effect that nobody can see.
+
+## Small or huge, phone or gaming computer
+
+Build for the machine your person dreams of. A weak phone is no reason to hold back. The larger and heavier an effect is, the fewer machines run
+it well, and people will see that before they pick it. Say in `targets` whether it is made for `desktop`, `phone` or both.
+
+**One effect can hold two versions.** `hello` says what it runs on (`device.kind`), and files load only when your page asks for them. So put the heavy
+pictures, models or video in one folder and light ones in another, and load the folder that fits. A phone then never downloads the big one.
 
 ## What an effect can follow
 
@@ -33,7 +41,7 @@ Two more, `words` and `cancel`, are in [FEED.md](FEED.md). `stop` and `paste` ca
 
 ## What you can build with
 
-Anything that ends as a web page in the folder. JavaScript or TypeScript, canvas, WebGL shaders, three.js, Pixi or p5; **Rust, C, C++, Go or Zig** as WebAssembly; pictures, video, fonts and 3D models. Python is good for making pictures or numbers beforehand; it does not run in the effect itself. Put every library into the folder, already built: nothing loads from the internet. A finished pack may be 5 MB as a zip. A program that installs on the computer (an .exe, a Python script) cannot be an effect: the locked frame is why people can try a stranger's effect without fear.
+Anything that ends as a web page in the folder. JavaScript or TypeScript, canvas, WebGL shaders, three.js, Pixi or p5; **Rust, C, C++, Go or Zig** as WebAssembly; pictures, video, fonts and 3D models. **Python** runs too: `new <folder> ... --python` gives you a starter whose whole effect is one Python file. Put every library into the folder, already built: nothing loads from the internet. A finished pack may be 5 MB as a zip. A program that installs on the computer (an .exe, a script that runs outside the page) cannot be an effect: the locked frame is why people can try a stranger's effect without fear.
 
 ## Do this
 

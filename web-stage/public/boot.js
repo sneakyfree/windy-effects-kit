@@ -1,3 +1,4 @@
+{if(this===void 0){if(!({}).constructor.__windyShut)throw'no script before the stage'}else{const d=({}).constructor.defineProperty;for(const n of['RTCPeerConnection','webkitRTCPeerConnection','RTCDataChannel','WebTransport']){d(this,n,{value:void 0,writable:false,configurable:false});if(this[n]!==void 0)throw'a door is open'}if(!({}).constructor.__windyShut)d(({}).constructor,'__windyShut',{value:true})}}
 /*
  * The bridge into a pack (served by the packs origin, put in front of every pack page by pack-origin.mjs).
  * It gives the page window.windyEffect.port, exactly as Windy Word's stage does, and hands the other end to the

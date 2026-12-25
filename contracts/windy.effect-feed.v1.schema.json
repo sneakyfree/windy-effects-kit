@@ -120,6 +120,32 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 3
+        },
+        "height": {
+          "type": "number",
+          "minimum": 25,
+          "maximum": 300,
+          "default": 100
+        },
+        "thickness": {
+          "type": "number",
+          "minimum": 50,
+          "maximum": 400,
+          "default": 100
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^(|#[0-9A-Fa-f]{6}|rainbow)$",
+          "default": ""
+        },
+        "place": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100,
+          "default": null
         }
       }
     },
@@ -567,6 +593,21 @@
         }
       ]
     },
+    "loading": {
+      "type": "object",
+      "required": [
+        "type",
+        "progress"
+      ],
+      "properties": {
+        "type": {
+          "const": "loading"
+        },
+        "progress": {
+          "$ref": "#/$defs/unit"
+        }
+      }
+    },
     "ready": {
       "type": "object",
       "required": [
@@ -607,6 +648,9 @@
     },
     "fromPack": {
       "oneOf": [
+        {
+          "$ref": "#/$defs/loading"
+        },
         {
           "$ref": "#/$defs/ready"
         },

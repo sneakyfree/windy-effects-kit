@@ -87,7 +87,9 @@ export async function openPack(browser, lab, id, { screen, scale = 1, byHand = t
   const failure = (list) => list.find((e) => e.type === 'failed')?.why;
 
   // the page loads in real time, so give the network its time before the clock moves on
-  for (let i = 0; i < 10 * FPS && !(await events()).some((e) => e.type === 'ready' || e.type === 'failed'); i++) { await tick(); await new Promise((r) => setTimeout(r, byHand ? 5 : 17)); }
+  // (a large pack says how far it is; the stage itself ends the wait when it gets no further)
+  const waits = (list, i) => !list.some((e) => e.type === 'ready' || e.type === 'failed') && (i < 10 * FPS || list.some((e) => e.type === 'loading'));
+  for (let i = 0; i < 300 * FPS && waits(await events(), i); i++) { await tick(); await new Promise((r) => setTimeout(r, byHand ? 5 : 17)); }
   const said = await events(), why = said.some((e) => e.type === 'ready') ? null : `it never said ready (${failure(said) || 'no answer in 10 s'})`;
   return { context, page, complaints, tick, events, failure, why, now: () => now, send: (messages) => page.evaluate((list) => list.forEach((m) => window.stage.send(m)), messages) };
 }

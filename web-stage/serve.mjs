@@ -1,8 +1,11 @@
 // Two small servers on this computer: the preview page on one address, the pack on another, as on the web.
 // Each pack has its own address, <id>.localhost: a different site from the gallery and from every other pack.
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
 import { join, dirname, extname, posix } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { servePack, galleryCsp } from './pack-origin.mjs';
 
@@ -11,8 +14,13 @@ const PUBLIC = join(HERE, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.wav': 'audio/wav', '.mp3': 'audio/mpeg' };
 // Only this computer: a creator's folder is nobody else's business in a cafe network.
 const listen = (server, port) => new Promise((done, fail) => server.once('error', fail).listen(port, '127.0.0.1', () => done(server.address().port)));
+/** A file of the pack's folder, read in pieces: a pack may be a gigabyte. */
+async function onDisk(path) {
+  const about = await stat(path).catch(() => null);
+  return about?.isFile() ? { size: about.size, read: (part) => Readable.toWeb(createReadStream(path, part ? { start: part.offset, end: part.offset + part.length - 1 } : {})) } : null;
+}
 /** A broken address (a lone percent sign, a host that is none) gets a 404. It must not end the preview. */
-const outlive = (handle) => (req, res) => handle(req, res).catch(() => { if (!res.headersSent) res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('not here'); });
+const outlive = (handle) => (req, res) => handle(req, res).catch(() => { if (res.headersSent) { res.destroy(); return; } res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('not here'); });
 
 /**
  * @param {{ galleryPort?: number, packsPort?: number, folders: Record<string, string>,
@@ -25,13 +33,17 @@ export async function startLab({ galleryPort = 0, packsPort = 0, folders, about 
   let galleryOrigin = '', port = 0;
 
   const packs = createServer(outlive(async (req, res) => {
-    const answer = await servePack(new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers: req.headers['sec-fetch-dest'] ? { 'Sec-Fetch-Dest': req.headers['sec-fetch-dest'] } : {} }), {
+    const answer = await servePack(new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers: Object.fromEntries(['sec-fetch-dest', 'range'].filter((name) => req.headers[name]).map((name) => [name, req.headers[name]])) }), {
       boot, galleryOrigins: [galleryOrigin],
-      getFile: async (id, _version, file) => (Object.hasOwn(folders, id) ? readFile(join(folders[id], file)).then((bytes) => (swap && file.endsWith('.js') ? Buffer.from(bytes.toString().replaceAll(...swap)) : bytes)).catch(() => null) : null),
+      getFile: async (id, _version, file) => {
+        if (!Object.hasOwn(folders, id)) return null;
+        const path = join(folders[id], file);
+        return swap && file.endsWith('.js') ? Buffer.from((await readFile(path, 'utf8')).replaceAll(...swap)) : onDisk(path);
+      },
     });
     if (unlocked) for (const lock of ['Content-Security-Policy', 'Permissions-Policy']) answer.headers.delete(lock);
     res.writeHead(answer.status, Object.fromEntries(answer.headers));
-    res.end(Buffer.from(await answer.arrayBuffer()));
+    if (answer.body) await pipeline(Readable.fromWeb(answer.body), res); else res.end();
   }));
   const gallery = createServer(outlive(async (req, res) => {
     const path = posix.normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));

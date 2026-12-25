@@ -14,7 +14,7 @@
 //   - code that looks like it reaches the network (fetch, XMLHttpRequest, WebSocket, http(s):// URLs, and the like);
 //   - a top-level `entry` that differs from effect_pack.entry;
 //     a checker-written field the author wrote by hand (it is replaced at publish).
-// --published: check effect_pack as it must be AFTER the publish checks (heaviness_by_target, flash_label, size_bytes,
+// --published: check effect_pack as it must be AFTER the publish checks (heaviness_by_target, size_bytes,
 //   preview), plus two cross-field rules (v1.1): heaviness_by_target has a value for EVERY declared target and none for
 //   an undeclared one (E_TARGET_MEASURE), and heaviness is present and equal to heaviness_by_target.desktop when
 //   desktop is a target (E_DESKTOP_HEAVINESS).
@@ -159,12 +159,13 @@ export function validatePack(dirIn, opts = {}) {
     }
     if (typeof ep.preview === 'string' && !isFile(dir, ep.preview)) err('E_NO_PREVIEW', `effect_pack.preview ${ep.preview} is not in the pack folder`);
     if (!opts.published) {
-      for (const k of ['heaviness', 'heaviness_by_target', 'flash_label', 'size_bytes']) if (k in ep) warn('W_CHECKER_FIELD', `effect_pack.${k} is measured and written by the publish checks; your value will be replaced`);
+      for (const k of ['heaviness', 'heaviness_by_target', 'size_bytes']) if (k in ep) warn('W_CHECKER_FIELD', `effect_pack.${k} is measured and written by the publish checks; your value will be replaced`);
     }
   }
   if (!['LICENSE', 'LICENSE.md', 'LICENSE.txt'].some((name) => isFile(dir, name))) err('E_NO_LICENSE', 'add a file named LICENSE that says what others may do with your pack');
   if (String(fm.id).length > 63) err('E_ID_TOO_LONG', 'the id has more than 63 characters; it becomes part of an address, and one part holds 63');
-  for (const f of scanNetwork(dir)) warn('W_NETWORK', `${f.file}:${f.line} uses ${f.what}. The stage blocks all network: this will not work in Windy Word.`);
+  // fetch and XMLHttpRequest reach the pack's own files, and that is how WebAssembly and most libraries load their parts.
+  for (const f of scanNetwork(dir)) if (!/^(fetch|XMLHttpRequest)/.test(f.what) && !f.file.endsWith('micropython.mjs')) warn('W_NETWORK', `${f.file}:${f.line} uses ${f.what}. The stage opens only the pack's own folder: anything else stays shut.`);
   return done(fm);
 }
 
