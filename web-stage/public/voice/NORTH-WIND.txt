@@ -1,0 +1,5 @@
+north-wind.mp3: the first two sentences of "The North Wind and the Sun", from The Aesop for Children (1919), section 35,
+LibriVox, https://archive.org/details/aesopforchildren_1308_librivox . Public domain: "all our recordings are public
+domain ... anyone can use all our recordings however they wish (even to sell them)" (librivox.org/pages/public-domain, read
+2026-12-24); the item carries the Public Domain Mark 1.0. Cut from 195.55 s to 205.85 s, levelled, 80 kbit/s mono.
+sample-take.json: the five numbers of that voice and when each of its 35 words is said, never the words.

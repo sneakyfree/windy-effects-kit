@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:windy-effects:windy.effect.v1.schema.json",
+  "title": "Windy Effects pack block, v1 (the effect_pack block of a windy.drop.v1 SKILL.md)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "feed",
+    "entry",
+    "moments",
+    "voice",
+    "targets"
+  ],
+  "properties": {
+    "feed": {
+      "type": "integer",
+      "enum": [
+        1
+      ]
+    },
+    "entry": {
+      "$ref": "#/$defs/packPath",
+      "default": "index.html",
+      "pattern": "\\.html?$"
+    },
+    "moments": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/moment"
+      }
+    },
+    "voice": {
+      "type": "boolean"
+    },
+    "wants_words": {
+      "type": "boolean",
+      "default": false
+    },
+    "wants_caret": {
+      "type": "boolean",
+      "default": false
+    },
+    "sounds": {
+      "type": "boolean",
+      "default": false
+    },
+    "display": {
+      "type": "string",
+      "enum": [
+        "bottom-strip",
+        "full-screen",
+        "around-caret"
+      ],
+      "default": "full-screen"
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/target"
+      }
+    },
+    "heaviness": {
+      "$ref": "#/$defs/desktopHeaviness"
+    },
+    "heaviness_by_target": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "desktop": {
+          "$ref": "#/$defs/desktopHeaviness"
+        },
+        "phone": {
+          "type": "string",
+          "enum": [
+            "light",
+            "medium",
+            "heavy",
+            "not-suited"
+          ]
+        }
+      }
+    },
+    "flash_label": {
+      "type": "string",
+      "enum": [
+        "none",
+        "flashing"
+      ]
+    },
+    "size_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "preview": {
+      "$ref": "#/$defs/packPath"
+    },
+    "languages": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2}|-[0-9]{3})?$"
+      }
+    }
+  },
+  "$defs": {
+    "target": {
+      "type": "string",
+      "enum": [
+        "desktop",
+        "phone"
+      ]
+    },
+    "desktopHeaviness": {
+      "type": "string",
+      "enum": [
+        "light",
+        "medium",
+        "heavy",
+        "gaming-gpu"
+      ]
+    },
+    "moment": {
+      "type": "string",
+      "enum": [
+        "start",
+        "during",
+        "stop",
+        "process",
+        "warning",
+        "words",
+        "paste",
+        "send",
+        "cancel"
+      ]
+    },
+    "packPath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 260,
+      "pattern": "^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*$"
+    },
+    "published": {
+      "allOf": [
+        {
+          "$ref": "#"
+        }
+      ],
+      "required": [
+        "heaviness_by_target",
+        "flash_label",
+        "size_bytes",
+        "preview"
+      ]
+    }
+  }
+}

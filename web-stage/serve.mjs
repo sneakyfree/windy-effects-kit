@@ -1,0 +1,50 @@
+// Two small servers on this computer: the preview page on one address, the pack on another, as on the web.
+// Each pack has its own address, <id>.localhost: a different site from the gallery and from every other pack.
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { join, dirname, extname, posix } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { servePack, galleryCsp } from './pack-origin.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const PUBLIC = join(HERE, 'public');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.wav': 'audio/wav', '.mp3': 'audio/mpeg' };
+const listen = (server, port) => new Promise((done) => server.listen(port, () => done(server.address().port)));
+
+/**
+ * @param {{ galleryPort?: number, packsPort?: number, folders: Record<string, string>,
+ *   about?: Record<string, { name: string, by: string, say: string, license: string }>, unlocked?: boolean, swap?: [string, string], pages?: Record<string, string> }} options  folders: pack id -> folder;
+ *   pages: path -> HTML, more pages beside the Gallery (the trial run's); unlocked and swap are for tests only:
+ *   unlocked takes the locks off (to prove that the test would hear a leak), swap replaces a text in the pack's code.
+ */
+export async function startLab({ galleryPort = 0, packsPort = 0, folders, about = {}, unlocked = false, swap = null, pages = {} }) {
+  const boot = await readFile(join(PUBLIC, 'boot.js'), 'utf8');
+  let galleryOrigin = '', port = 0;
+
+  const packs = createServer(async (req, res) => {
+    const answer = await servePack(new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers: req.headers['sec-fetch-dest'] ? { 'Sec-Fetch-Dest': req.headers['sec-fetch-dest'] } : {} }), {
+      boot, galleryOrigins: [galleryOrigin],
+      getFile: async (id, _version, file) => (Object.hasOwn(folders, id) ? readFile(join(folders[id], file)).then((bytes) => (swap && file.endsWith('.js') ? Buffer.from(bytes.toString().replaceAll(...swap)) : bytes)).catch(() => null) : null),
+    });
+    if (unlocked) for (const lock of ['Content-Security-Policy', 'Permissions-Policy']) answer.headers.delete(lock);
+    res.writeHead(answer.status, Object.fromEntries(answer.headers));
+    res.end(Buffer.from(await answer.arrayBuffer()));
+  });
+  const gallery = createServer(async (req, res) => {
+    const path = posix.normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
+    const headers = { ...(unlocked ? {} : { 'Content-Security-Policy': galleryCsp(`http://*.localhost:${port}`) }), 'Permissions-Policy': 'microphone=(self)', 'Cache-Control': 'no-store' };
+    if (path === '/packs.json') {
+      res.writeHead(200, { ...headers, 'Content-Type': TYPES['.json'] });
+      res.end(JSON.stringify({ packs: Object.keys(folders).map((id) => ({ id, ...about[id], url: `http://${id}.localhost:${port}/p/${id}/1.0.0/index.html` })) }));
+      return;
+    }
+    if (Object.hasOwn(pages, path)) { res.writeHead(200, { ...headers, 'Content-Type': TYPES['.html'] }); res.end(pages[path]); return; }
+    const file = join(PUBLIC, path === '/' ? 'index.html' : path);
+    const bytes = file.startsWith(PUBLIC) ? await readFile(file).catch(() => null) : null;
+    res.writeHead(bytes ? 200 : 404, { ...headers, 'Content-Type': TYPES[extname(file)] || 'text/plain; charset=utf-8' });
+    res.end(bytes || 'not here');
+  });
+  galleryOrigin = `http://localhost:${await listen(gallery, galleryPort)}`;
+  port = await listen(packs, packsPort);
+  return { galleryOrigin, packsPort: port, close: () => { for (const s of [gallery, packs]) { s.closeAllConnections(); s.close(); } } };
+}

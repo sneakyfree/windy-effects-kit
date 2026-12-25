@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview</title>
+<link rel="stylesheet" href="/preview.css">
+</head>
+<body>
+<div id="stage"></div>
+<header>
+  <h1 id="name">Preview</h1>
+  <p id="say">This effect moves and may flicker.</p>
+  <nav>
+    <button id="start" class="main">Start</button>
+    <button id="sound" aria-pressed="false">Turn sound on</button>
+    <button id="calm" aria-pressed="true">Less flashing: on</button>
+    <button id="cancel">Cancel the take</button>
+  </nav>
+  <p id="note" role="status"></p>
+</header>
+<script type="module" src="/preview.js"></script>
+</body>
+</html>

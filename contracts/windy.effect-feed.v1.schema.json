@@ -1,0 +1,622 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:windy-effects:windy.effect-feed.v1.schema.json",
+  "title": "Windy Effects feed, v1: every message between Windy Word's stage and an effect pack",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/toPack"
+    },
+    {
+      "$ref": "#/$defs/fromPack"
+    }
+  ],
+  "$defs": {
+    "ms": {
+      "type": "number",
+      "minimum": 0
+    },
+    "unit": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "os": {
+      "enum": [
+        "windows",
+        "macos",
+        "linux",
+        "ios",
+        "android"
+      ]
+    },
+    "display": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "w",
+        "h",
+        "dpr"
+      ],
+      "properties": {
+        "w": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "h": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "dpr": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "device": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "os",
+        "form",
+        "orientation",
+        "battery_saver"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "desktop",
+            "phone"
+          ]
+        },
+        "os": {
+          "$ref": "#/$defs/os"
+        },
+        "form": {
+          "enum": [
+            "computer",
+            "phone",
+            "tablet",
+            "foldable"
+          ]
+        },
+        "orientation": {
+          "enum": [
+            "portrait",
+            "landscape"
+          ]
+        },
+        "battery_saver": {
+          "type": "boolean"
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intensity",
+        "volume",
+        "reduce_flashing",
+        "reduce_motion",
+        "quality"
+      ],
+      "properties": {
+        "intensity": {
+          "$ref": "#/$defs/unit"
+        },
+        "volume": {
+          "$ref": "#/$defs/unit"
+        },
+        "reduce_flashing": {
+          "type": "boolean",
+          "default": true
+        },
+        "reduce_motion": {
+          "type": "boolean",
+          "default": false
+        },
+        "quality": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        }
+      }
+    },
+    "hello": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "feed",
+        "pack_id",
+        "seed",
+        "display",
+        "settings",
+        "os",
+        "device",
+        "allow"
+      ],
+      "properties": {
+        "type": {
+          "const": "hello"
+        },
+        "feed": {
+          "const": 1
+        },
+        "pack_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "display": {
+          "$ref": "#/$defs/display"
+        },
+        "settings": {
+          "$ref": "#/$defs/settings"
+        },
+        "os": {
+          "$ref": "#/$defs/os"
+        },
+        "device": {
+          "$ref": "#/$defs/device"
+        },
+        "allow": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "words",
+            "caret"
+          ],
+          "properties": {
+            "words": {
+              "type": "boolean"
+            },
+            "caret": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "voice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "t",
+        "level",
+        "pitch",
+        "edge",
+        "beat"
+      ],
+      "properties": {
+        "type": {
+          "const": "voice"
+        },
+        "t": {
+          "$ref": "#/$defs/ms"
+        },
+        "level": {
+          "$ref": "#/$defs/unit"
+        },
+        "pitch": {
+          "$ref": "#/$defs/unit"
+        },
+        "edge": {
+          "$ref": "#/$defs/unit"
+        },
+        "beat": {
+          "$ref": "#/$defs/unit"
+        },
+        "q": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "momentBase": {
+      "type": "object",
+      "required": [
+        "type",
+        "name",
+        "t"
+      ],
+      "properties": {
+        "type": {
+          "const": "moment"
+        },
+        "t": {
+          "$ref": "#/$defs/ms"
+        }
+      }
+    },
+    "moment": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/m_start"
+        },
+        {
+          "$ref": "#/$defs/m_during"
+        },
+        {
+          "$ref": "#/$defs/m_stop"
+        },
+        {
+          "$ref": "#/$defs/m_process"
+        },
+        {
+          "$ref": "#/$defs/m_warning"
+        },
+        {
+          "$ref": "#/$defs/m_words"
+        },
+        {
+          "$ref": "#/$defs/m_paste"
+        },
+        {
+          "$ref": "#/$defs/m_send"
+        },
+        {
+          "$ref": "#/$defs/m_cancel"
+        }
+      ]
+    },
+    "m_start": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/momentBase"
+        }
+      ],
+      "properties": {
+        "type": true,
+        "t": true,
+        "name": {
+          "const": "start"
+        }
+      },
+      "additionalProperties": false
+    },
+    "m_during": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/momentBase"
+        }
+      ],
+      "required": [
+        "n"
+      ],
+      "properties": {
+        "type": true,
+        "t": true,
+        "name": {
+          "const": "during"
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "m_stop": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/momentBase"
+        }
+      ],
+      "required": [
+        "durationSec"
+      ],
+      "properties": {
+        "type": true,
+        "t": true,
+        "name": {
+          "const": "stop"
+        },
+        "durationSec": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "m_process": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/momentBase"
+        }
+      ],
+      "required": [
+        "durationSec"
+      ],
+      "properties": {
+        "type": true,
+        "t": true,
+        "name": {
+          "const": "process"
+        },
+        "durationSec": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "m_warning": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/momentBase"
+        }
+      ],
+      "required": [
+        "secondsLeft"
+      ],
+      "properties": {
+        "type": true,
+        "t": true,
+        "name": {
+          "const": "warning"
+        },
+        "secondsLeft": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "m_words": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/momentBase"
+        }
+      ],
+      "required": [
+        "count",
+        "timings"
+      ],
+      "properties": {
+        "type": true,
+        "t": true,
+        "name": {
+          "const": "words"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "t0",
+              "t1"
+            ],
+            "properties": {
+              "t0": {
+                "$ref": "#/$defs/ms"
+              },
+              "t1": {
+                "$ref": "#/$defs/ms"
+              }
+            }
+          }
+        },
+        "text": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "m_paste": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/momentBase"
+        }
+      ],
+      "required": [
+        "wordCount"
+      ],
+      "properties": {
+        "type": true,
+        "t": true,
+        "name": {
+          "const": "paste"
+        },
+        "wordCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "at": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "m_send": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/momentBase"
+        }
+      ],
+      "properties": {
+        "type": true,
+        "t": true,
+        "name": {
+          "const": "send"
+        }
+      },
+      "additionalProperties": false
+    },
+    "m_cancel": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/momentBase"
+        }
+      ],
+      "required": [
+        "reason"
+      ],
+      "properties": {
+        "type": true,
+        "t": true,
+        "name": {
+          "const": "cancel"
+        },
+        "reason": {
+          "enum": [
+            "empty",
+            "error",
+            "esc"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "settingsMsg": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "settings"
+      ],
+      "properties": {
+        "type": {
+          "const": "settings"
+        },
+        "settings": {
+          "$ref": "#/$defs/settings"
+        }
+      }
+    },
+    "deviceMsg": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "device",
+        "display"
+      ],
+      "properties": {
+        "type": {
+          "const": "device"
+        },
+        "device": {
+          "$ref": "#/$defs/device"
+        },
+        "display": {
+          "$ref": "#/$defs/display"
+        }
+      }
+    },
+    "bye": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "const": "bye"
+        }
+      }
+    },
+    "toPack": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/hello"
+        },
+        {
+          "$ref": "#/$defs/voice"
+        },
+        {
+          "$ref": "#/$defs/moment"
+        },
+        {
+          "$ref": "#/$defs/settingsMsg"
+        },
+        {
+          "$ref": "#/$defs/deviceMsg"
+        },
+        {
+          "$ref": "#/$defs/bye"
+        }
+      ]
+    },
+    "ready": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "const": "ready"
+        }
+      }
+    },
+    "state": {
+      "type": "object",
+      "required": [
+        "type",
+        "fps"
+      ],
+      "properties": {
+        "type": {
+          "const": "state"
+        },
+        "fps": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "done": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "const": "done"
+        }
+      }
+    },
+    "fromPack": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ready"
+        },
+        {
+          "$ref": "#/$defs/state"
+        },
+        {
+          "$ref": "#/$defs/done"
+        }
+      ]
+    }
+  }
+}

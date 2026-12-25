@@ -1,0 +1,725 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.windydrops.com/windy.drop.v1.json",
+  "title": "Windy Drop Manifest v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "type",
+    "version",
+    "author",
+    "license"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "schema": {
+      "const": "windy.drop.v1"
+    },
+    "id": {
+      "$ref": "#/$defs/dropId"
+    },
+    "name": {
+      "$ref": "#/$defs/i18nString"
+    },
+    "subtitle": {
+      "$ref": "#/$defs/i18nString"
+    },
+    "type": {
+      "$ref": "#/$defs/dropType"
+    },
+    "version": {
+      "$ref": "#/$defs/semver"
+    },
+    "forked_from": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/dropId"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "author": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/author"
+      }
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "consumes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9.]*\\.v[0-9]+$"
+      },
+      "default": []
+    },
+    "surfaces": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "default": []
+    },
+    "entry": {
+      "type": "string",
+      "minLength": 1
+    },
+    "depends_on": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dependency"
+      },
+      "default": []
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "default": []
+    },
+    "preview": {
+      "type": "string",
+      "minLength": 1
+    },
+    "preview_mock_data": {
+      "type": "string",
+      "minLength": 1
+    },
+    "locale_hint": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2}|-[0-9]{3})?$"
+    },
+    "pricing": {
+      "$ref": "#/$defs/pricing"
+    },
+    "monetization": {
+      "$ref": "#/$defs/monetization"
+    },
+    "royalty": {
+      "$ref": "#/$defs/royalty"
+    },
+    "signature": {
+      "$ref": "#/$defs/signature"
+    },
+    "control_panel": {
+      "$ref": "#/$defs/controlPanelExtension"
+    },
+    "skill": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "tool": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "theme": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "voice_pack": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "sound_pack": {
+      "$ref": "#/$defs/soundPackExtension"
+    },
+    "effect_pack": {
+      "$ref": "#/$defs/effectPackExtension"
+    },
+    "workflow": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "allOf": [
+    {
+      "type": "object",
+      "if": {
+        "type": "object",
+        "properties": {
+          "author": {
+            "type": "array",
+            "contains": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "agent"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            }
+          }
+        }
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "author": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "if": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "agent"
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              },
+              "then": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "passport",
+                  "operator"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "sound-pack"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "required": [
+          "sound_pack"
+        ]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "effect-pack"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "required": [
+          "effect_pack"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "dropId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "i18nString": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        {
+          "type": "object",
+          "minProperties": 2,
+          "required": [
+            "default"
+          ],
+          "properties": {
+            "default": {
+              "type": "string",
+              "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2}|-[0-9]{3})?$"
+            }
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      ]
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+    },
+    "dropType": {
+      "type": "string",
+      "enum": [
+        "control-panel-template",
+        "skill",
+        "tool",
+        "theme",
+        "voice-pack",
+        "workflow",
+        "sound-pack",
+        "effect-pack"
+      ]
+    },
+    "passport": {
+      "type": "string",
+      "pattern": "^E[THX]\\d{2}-[A-Z0-9]{4}-[A-Z0-9]{4}$"
+    },
+    "author": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "callsign": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "passport": {
+          "$ref": "#/$defs/passport"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "human",
+            "agent"
+          ],
+          "default": "human"
+        },
+        "operator": {
+          "$ref": "#/$defs/passport"
+        }
+      }
+    },
+    "dependency": {
+      "type": "object",
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/dropId"
+        },
+        "type": {
+          "$ref": "#/$defs/dropType"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "pricing": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "free",
+            "tip-jar",
+            "paid",
+            "subscription"
+          ],
+          "default": "free"
+        },
+        "amount_cents": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "currency": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "type": "object",
+          "if": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "paid"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "amount_cents",
+              "currency"
+            ],
+            "properties": {
+              "amount_cents": {
+                "type": "integer"
+              },
+              "currency": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "monetization": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tips_enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "stripe_account": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^acct_[a-zA-Z0-9]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "payout_currency": {
+          "type": "string",
+          "pattern": "^[a-z]{3}$",
+          "default": "usd"
+        },
+        "refund_window_days": {
+          "type": "integer",
+          "minimum": 7,
+          "maximum": 30,
+          "default": 7
+        }
+      }
+    },
+    "royalty": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "forks_inherit_price": {
+          "type": "boolean",
+          "default": true
+        },
+        "fork_revenue_share_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 50
+        }
+      }
+    },
+    "signature": {
+      "type": "object",
+      "required": [
+        "algorithm",
+        "signer",
+        "signed_at",
+        "signed_digest"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "const": "ES256"
+        },
+        "jws": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+\\.\\.[A-Za-z0-9_-]+$"
+        },
+        "signer": {
+          "type": "object",
+          "required": [
+            "passport"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "passport": {
+              "$ref": "#/$defs/passport"
+            },
+            "integrity_band": {
+              "type": "string",
+              "enum": [
+                "unproven",
+                "critical",
+                "poor",
+                "fair",
+                "good",
+                "exceptional"
+              ]
+            },
+            "clearance_level": {
+              "type": "string",
+              "enum": [
+                "registered",
+                "verified",
+                "cleared",
+                "top_secret",
+                "eternal"
+              ]
+            }
+          }
+        },
+        "signed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "signed_digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+        }
+      }
+    },
+    "controlPanelExtension": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "refresh_interval_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 3600000,
+          "default": 5000
+        },
+        "supports_remote_fleet": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "soundFile": {
+      "type": "string",
+      "pattern": "^sounds/[A-Za-z0-9][A-Za-z0-9._-]{0,63}\\.(ogg|opus|wav)$"
+    },
+    "soundPackExtension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sounds"
+      ],
+      "properties": {
+        "sounds": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "start": {
+              "$ref": "#/$defs/soundFile"
+            },
+            "during": {
+              "$ref": "#/$defs/soundFile"
+            },
+            "stop": {
+              "$ref": "#/$defs/soundFile"
+            },
+            "process": {
+              "$ref": "#/$defs/soundFile"
+            },
+            "warning": {
+              "$ref": "#/$defs/soundFile"
+            },
+            "paste": {
+              "$ref": "#/$defs/soundFile"
+            },
+            "send": {
+              "$ref": "#/$defs/soundFile"
+            }
+          }
+        },
+        "fallback": {
+          "type": "string",
+          "enum": [
+            "default"
+          ]
+        }
+      }
+    },
+    "effectPackExtension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "feed",
+        "entry",
+        "moments",
+        "voice",
+        "targets"
+      ],
+      "properties": {
+        "feed": {
+          "type": "integer",
+          "enum": [
+            1
+          ]
+        },
+        "entry": {
+          "type": "string",
+          "maxLength": 260,
+          "pattern": "^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.html?$"
+        },
+        "moments": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "start",
+              "during",
+              "stop",
+              "process",
+              "warning",
+              "words",
+              "paste",
+              "send",
+              "cancel"
+            ]
+          }
+        },
+        "voice": {
+          "type": "boolean"
+        },
+        "wants_words": {
+          "type": "boolean"
+        },
+        "wants_caret": {
+          "type": "boolean"
+        },
+        "sounds": {
+          "type": "boolean"
+        },
+        "display": {
+          "type": "string",
+          "enum": [
+            "bottom-strip",
+            "full-screen",
+            "around-caret"
+          ]
+        },
+        "targets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "desktop",
+              "phone"
+            ]
+          }
+        },
+        "heaviness": {
+          "type": "string",
+          "enum": [
+            "light",
+            "medium",
+            "heavy",
+            "gaming-gpu"
+          ]
+        },
+        "heaviness_by_target": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "desktop": {
+              "type": "string",
+              "enum": [
+                "light",
+                "medium",
+                "heavy",
+                "gaming-gpu"
+              ]
+            },
+            "phone": {
+              "type": "string",
+              "enum": [
+                "light",
+                "medium",
+                "heavy",
+                "not-suited"
+              ]
+            }
+          }
+        },
+        "flash_label": {
+          "type": "string",
+          "enum": [
+            "none",
+            "flashing"
+          ]
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "preview": {
+          "type": "string",
+          "maxLength": 260,
+          "pattern": "^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*$"
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2}|-[0-9]{3})?$"
+          }
+        }
+      }
+    }
+  }
+}
