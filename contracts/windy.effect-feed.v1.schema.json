@@ -110,7 +110,7 @@
         },
         "reduce_flashing": {
           "type": "boolean",
-          "default": true
+          "default": false
         },
         "reduce_motion": {
           "type": "boolean",

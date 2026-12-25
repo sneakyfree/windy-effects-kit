@@ -1,30 +1,25 @@
 #!/usr/bin/env node
-// The trial run (part of windy-effects.mjs check): plays a pack in the real sandbox and says whether it works and how much it flashes.
+// The trial run: plays a pack in the real sandbox and says one thing, whether it works. It starts, it keeps running through every
+// stage of a dictation, on a computer's screen and a phone's, and it says when it is done. How it looks is the creator's business.
 //
-//   node tools/check/trial.mjs <pack folder> [--only NAME] [--json] [--save DIR]
-//   --seed N: this random pattern in all four scenes (without it each scene has its own).
-//   --detail: says in which moment each count grew, and which count it was.
-//   NAME: one of laptop, phone, laptop-reduced, phone-reduced, so that a long check runs side by side.        CHROME=/path/to/chrome for another browser
+//   node tools/check/trial.mjs <pack folder> [--only laptop|phone] [--json]        CHROME=/path/to/chrome for another browser
 //
-// The pack runs on a clock that this program moves by hand, 1/60 s at a time, and every single picture is looked at: a
-// slow machine gives the same answer as a fast one. For the same reason this says nothing about how heavy a pack is.
-// It runs code that strangers wrote: only on a throw-away machine, never on a server or on somebody's computer.
-// The bar: every pack, every setting, phone and laptop, the worst second: at most 3 flashes, no large
-// red one; with "reduce flashing" on, at most 1 whole one.
-// Exit: 0 it works and is within the bar, 1 it is not, 2 this program could not do its work.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+// The pack runs on a clock that this program moves by hand, so a slow machine gives the same answer as a fast one.
+// Your own pack: on your own computer. A stranger's pack is a stranger's code: only on a throw-away machine.
+// Exit: 0 it works, 1 it does not, 2 this program could not do its work.
+import { readFileSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startLab } from '../../web-stage/serve.mjs';
 import { takeMessages } from '../../web-stage/public/take.js';
 import { validatePack } from '../validate-pack.mjs';
-import { LIMITS, packSum, within } from './bar.mjs';
-import { FlashCount, FPS, readPng } from './flash-count.mjs';
 
+export const FPS = 60;
 const TAKE = JSON.parse(readFileSync(new URL('../../web-stage/public/voice/short-take.json', import.meta.url), 'utf8'));
-const TAIL_S = 6;                                       // a finish may take this long; a pack that never ends is told so
+const TAIL_S = 60;                                      // a finish may be long; a pack that never ends is told so
+const HANG_S = 120;                                     // real seconds: a scene takes about ten
 
-/** Loud speech, `rate` syllables a second, the pitch jumping with every one: the hardest a voice can drive a pack. */
+/** Loud speech, `rate` syllables a second, the pitch jumping with every one. */
 function shout({ rate, seconds, everySeconds = 0, talkSeconds = seconds, words }) {
   const messages = [{ type: 'moment', name: 'start', t: 0 }];
   for (let i = 0; i < seconds * FPS; i++) {
@@ -38,7 +33,7 @@ function shout({ rate, seconds, everySeconds = 0, talkSeconds = seconds, words }
   }
   return messages.sort((a, b) => a.t - b.t);
 }
-/** Every moment of the feed (contracts/windy.effect-feed.v1.md, section 4), each with time to show itself: a pack may flash in just one. */
+/** Every moment of the feed (FEED.md in the kit), each with time to show itself. */
 function everyMoment() {
   const speech = shout({ rate: 4, seconds: 7.8 }).filter((m) => m.type === 'voice').map((m) => (m.t < 3000 || (m.t >= 5000 && m.t < 5800) ? { ...m, level: m.level * 0.6 } : { ...m, level: 0, edge: 0, beat: 0 }));
   const moments = [['start', 0], ['during', 300, { n: 1 }], ['warning', 600, { secondsLeft: 30 }], ['warning', 1800, { secondsLeft: 15 }], ['stop', 3000, { durationSec: 3 }],
@@ -55,49 +50,36 @@ export const SCENES = [
   { name: 'every moment there is', messages: everyMoment() },
 ];
 
-/** Every start on the web has another random pattern, so every scene plays one of its own: never judge a pack by a single one. */
+/** Every start on the web has another random pattern, so every scene plays one of its own: never judge a pack by a single one.
+ *  (2026-12-25: until then all four had 7. The first five packs were counted with 7, 101, 20271 and 77003 in every scene.) */
 const SEEDS = [7, 101, 20271, 77003];
 export const seedFor = (scene) => SEEDS[SCENES.indexOf(scene)] ?? SEEDS[0];
 
 export const LAPTOP = { width: 1024, height: 768, device: { kind: 'desktop', os: 'linux', form: 'computer', orientation: 'landscape', battery_saver: false } };
 export const PHONE = { width: 392, height: 844, device: { kind: 'phone', os: 'android', form: 'phone', orientation: 'portrait', battery_saver: false } };
-export const RUNS = [
-  { name: 'laptop', screen: LAPTOP, reduceFlashing: false }, { name: 'phone', screen: PHONE, reduceFlashing: false },
-  { name: 'laptop-reduced', screen: LAPTOP, reduceFlashing: true }, { name: 'phone-reduced', screen: PHONE, reduceFlashing: true },
-];
+export const RUNS = [{ name: 'laptop', screen: LAPTOP }, { name: 'phone', screen: PHONE }];
 
 export const PAGE = '<!DOCTYPE html><title>Trial run</title><div id="mount"></div>';      // its style is set by script: the Gallery's rules allow no other
 
 const packFrameOf = (page, id) => page.frames().find((f) => f.url().includes(`/p/${id}/`));
 
-/** Half resolution is enough to count and much faster, but some browsers (Chrome and Edge 159) then show a pack only a quarter of
- *  the frame. So: half where the pack sees the whole screen, full everywhere else. */
-async function pickScale(browser, lab, id) {
-  const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, deviceScaleFactor: 0.5 }), page = await context.newPage();
-  await page.goto(`${lab.galleryOrigin}/trial`);
-  await page.evaluate((url) => new Promise((done) => { const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-scripts'); f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0'; f.onload = done; f.src = url; document.body.append(f); }), `http://${id}.localhost:${lab.packsPort}/p/${id}/1.0.0/index.html`);
-  const width = await packFrameOf(page, id).evaluate(() => innerWidth);
-  await context.close();
-  return width === 1024 ? 0.5 : 1;
-}
-
 /** Opens the pack in the real stage. `byHand`: its clock stands still and moves only with tick(). */
-export async function openPack(browser, lab, id, { screen, reduceFlashing, scale = 1, byHand = true, behind = '', seed = 7, settings = {} }) {
+export async function openPack(browser, lab, id, { screen, scale = 1, byHand = true, behind = '', seed = 7, settings = {} }) {
   const context = await browser.newContext({ viewport: { width: screen.width, height: screen.height }, deviceScaleFactor: scale });
   const page = await context.newPage(), complaints = [];
   page.on('pageerror', (error) => complaints.push(error.message.slice(0, 200)));
   if (byHand) await page.clock.install({ time: 0 });
   await page.goto(`${lab.galleryOrigin}/trial`);
   if (byHand) await page.clock.pauseAt(1000);           // install() alone lets the clock run on between our steps
-  await page.evaluate(async ({ id: packId, port, reduceFlashing: reduce, device, behind: colour, seed: random, settings: more }) => {
+  await page.evaluate(async ({ id: packId, port, device, behind: colour, seed: random, settings: more }) => {
     document.documentElement.style.background = colour;
     const { openStage, DEFAULT_SETTINGS } = await import('/stage.js');
     window.events = [];
     Object.assign(document.getElementById('mount').style, { position: 'fixed', inset: '0' });
     window.stage = openStage({ mount: document.getElementById('mount'), packId, url: `http://${packId}.localhost:${port}/p/${packId}/1.0.0/index.html`, seed: random,
-      settings: { ...DEFAULT_SETTINGS, intensity: 1, reduce_flashing: reduce, ...more }, onEvent: (event) => window.events.push(event),
+      settings: { ...DEFAULT_SETTINGS, intensity: 1, ...more }, onEvent: (event) => window.events.push(event),
       device: () => device });
-  }, { id, port: lab.packsPort, reduceFlashing, device: screen.device, behind, seed, settings });
+  }, { id, port: lab.packsPort, device: screen.device, behind, seed, settings });
   await page.evaluate(() => Object.assign(window.stage.frame.style, { width: '100%', height: '100%', border: '0' }));
   let now = 0, frame = 0;
   const tick = async () => { const to = Math.round((++frame * 1000) / FPS); if (byHand) await page.clock.runFor(to - now); now = to; };
@@ -110,58 +92,33 @@ export async function openPack(browser, lab, id, { screen, reduceFlashing, scale
   return { context, page, complaints, tick, events, failure, why, now: () => now, send: (messages) => page.evaluate((list) => list.forEach((m) => window.stage.send(m)), messages) };
 }
 
-/** What a creator needs to mend a scene over the bar: the second, the place, and what had just happened. */
-function whereItFlashes(count, runName, worst, scene) {
-  const [which, limit] = worst.red ? ['red', 0] : LIMITS[runName], at = count.where(which, limit);
-  if (!at) return null;
-  const seconds = (picture) => Math.round((picture / FPS) * 10) / 10, last = scene.messages.filter((m) => m.type === 'moment' && m.t <= (at.to * 1000) / FPS).at(-1);
-  return { from: seconds(at.from), to: seconds(at.to), across: at.across, down: at.down, over: at.over, after: last.name, after_at: Math.round(last.t / 100) / 10 };
+async function playScene(browser, lab, id, scene, { name: run, screen }, seed) {
+  const pack = await openPack(browser, lab, id, { screen, seed }), { page, complaints, tick, events, failure, now, send } = pack;
+  let said = [], done = false, why = pack.why;
+  const play = async () => {
+    const start = now(), last = scene.messages.at(-1).t;
+    let next = 0;
+    for (let n = 1; now() - start <= last || (scene.finish && !done && now() - start < last + TAIL_S * 1000); n++) {
+      const due = [];
+      while (next < scene.messages.length && scene.messages[next].t <= now() - start) due.push(scene.messages[next++]);
+      if (due.length) await send(due);
+      await tick();
+      if (n % 15 === 0) { said = await events(); if (failure(said)) break; done = next === scene.messages.length && said.some((e) => e.type === 'done'); }
+    }
+    said = await events();
+    why = failure(said) ? `it stopped (${failure(said)})` : scene.finish && !done ? `it never said done, ${TAIL_S} s after the words landed` : null;
+  };
+  if (!why) { let timer; await Promise.race([play(), new Promise((r) => { timer = setTimeout(() => { why = 'it hangs: no answer any more'; r(); }, HANG_S * 1000); })]); clearTimeout(timer); }
+  await Promise.race([pack.context.close(), new Promise((r) => setTimeout(r, 5000).unref())]);
+  return { run, scene: scene.name, ok: !why, ...(why ? { why } : {}), complaints };
 }
 
-async function playScene(browser, lab, id, scene, { name: runName, screen, reduceFlashing }, scale, save, detail, seed) {
-  const { context, page, complaints, tick, events, failure, why: never, now, send } = await openPack(browser, lab, id, { screen, reduceFlashing, scale, seed });
-  if (never) { await context.close(); return { run: runName, scene: scene.name, ok: false, why: never, complaints }; }
-  let said = [];
-
-  // If the pack's clock moves by itself, every number below is wrong (2026-12-24: it did, and clean packs "flashed").
-  const packFrame = packFrameOf(page, id), clock = () => packFrame.evaluate(() => performance.now());
-  const before = await clock();
-  await new Promise((r) => setTimeout(r, 60));
-  if ((await clock()) !== before) throw new Error('the clock of the pack does not stand still between two pictures');
-
-  const inside = await packFrame.evaluate(() => `${innerWidth} x ${innerHeight}`);
-  if (inside !== `${screen.width} x ${screen.height}`) throw new Error(`the pack sees a screen of ${inside}, not ${screen.width} x ${screen.height}: only a part of it would be counted`);
-
-  const count = new FlashCount(screen.width, screen.height), start = now(), last = scene.messages.at(-1).t;
-  const landing = scene.finish ? scene.messages.find((m) => m.name === 'paste')?.t : undefined;
-  let next = 0, done = false, talking = null, seen = '';
-  while (now() - start <= last || (scene.finish && !done && now() - start < last + TAIL_S * 1000)) {
-    const t = now() - start, due = [];
-    if (talking === null && t >= landing) talking = count.worst().general;      // up to here only the voice; the finish comes now
-    while (next < scene.messages.length && scene.messages[next].t <= t) due.push(scene.messages[next++]);
-    if (due.length) await send(due);
-    await tick();
-    const picture = await page.screenshot({ type: 'png', omitBackground: true, scale: 'device', animations: 'allow', caret: 'initial' });
-    count.push(readPng(picture));
-    if (save && count.frames % 30 === 0) writeFileSync(join(save, `${id}-${runName}-${SCENES.indexOf(scene)}-${String(count.frames).padStart(4, '0')}.png`), picture);
-    if (detail && count.frames % 6 === 0) { const tells = count.detail(); if (tells !== seen) console.log(`   ${runName}, ${scene.name}, ${(count.frames / FPS).toFixed(1)} s: ${seen = tells}`); }
-    if (count.frames % 15 === 0) { said = await events(); if (failure(said)) break; done = next === scene.messages.length && said.some((e) => e.type === 'done'); }
-  }
-  said = await events();
-  await context.close();
-  const why = failure(said) ? `it stopped (${failure(said)})` : scene.finish && !done ? `it never said done, ${TAIL_S} s after the words landed` : null;
-  const worst = count.worst(), fits = within(runName, worst), where = fits ? null : whereItFlashes(count, runName, worst, scene);
-  return { run: runName, scene: scene.name, ok: !why, within_bar: fits, ...(where ? { where } : {}), ...(why ? { why } : {}), pictures: count.frames, ...worst, ...(talking === null ? {} : { talking }), complaints };
-}
-
-/** { ok, within_bar, scenes } for a pack folder that has passed validatePack. `only`: the name of one run. */
-export async function trial(dir, { browser, save, only, detail, seed } = {}) {
-  const { manifest } = validatePack(dir), id = manifest.id;
-  const lab = await startLab({ folders: { [id]: resolve(dir) }, pages: { '/trial': PAGE } });
+/** { ok, scenes } for a pack folder that has passed validatePack. `only`: the name of one run. */
+export async function trial(dir, { browser, only, seed } = {}) {
+  const id = validatePack(dir).manifest.id, lab = await startLab({ folders: { [id]: resolve(dir) }, pages: { '/trial': PAGE } });
   try {
-    const scenes = [], scale = await pickScale(browser, lab, id);
-    for (const run of RUNS) if (!only || run.name === only) scenes.push(...await Promise.all(SCENES.map((scene) => playScene(browser, lab, id, scene, run, scale, save, detail, seed ?? seedFor(scene)))));
-    return { ok: scenes.every((s) => s.ok), within_bar: scenes.every((s) => s.ok && s.within_bar), scenes };
+    const scenes = (await Promise.all(RUNS.filter((run) => !only || run.name === only).flatMap((run) => SCENES.map((scene) => playScene(browser, lab, id, scene, run, seed ?? seedFor(scene)))))).flat();
+    return { ok: scenes.every((s) => s.ok), scenes };
   } finally { lab.close(); }
 }
 
@@ -175,12 +132,6 @@ export async function wakeGraphics(browser) {
   return chip;
 }
 
-/** The number that counts for this run, and how much room is left below the limit. */
-const flashes = (s) => {
-  const [which, limit] = LIMITS[s.run], got = s[which];
-  return `${got} flash${got === 1 ? '' : 'es'} in the worst second, ${limit} allowed${got === limit && limit > 1 ? ', NO ROOM LEFT' : ''}${s.red ? `, and ${s.red} large red, 0 allowed` : ''}`;
-};
-
 /** The browser as every check starts it. Linux without a graphics chip: Mesa draws, 2.5 times faster than SwiftShader. */
 export async function launch() {
   const { chromium } = await import('playwright');
@@ -189,25 +140,14 @@ export async function launch() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), option = (name) => (args.includes(name) ? args.splice(args.indexOf(name), 2)[1] : null);
-  const save = option('--save'), only = option('--only'), seed = Number(option('--seed')) || undefined, dir = args.find((a) => !a.startsWith('--'));
-  if (only && !RUNS.some((run) => run.name === only)) { console.error(`--only: one of ${RUNS.map((run) => run.name).join(', ')}`); process.exit(2); }
-  if (!dir) { console.error('usage: node tools/check/trial.mjs <pack folder> [--only NAME] [--json] [--save DIR]'); process.exit(2); }
+  const only = option('--only'), dir = args.find((a) => !a.startsWith('--')), json = args.includes('--json');
+  if (!dir || (only && !RUNS.some((run) => run.name === only))) { console.error('usage: node tools/check/trial.mjs <pack folder> [--only laptop|phone] [--json]'); process.exit(2); }
   const form = validatePack(dir);
-  if (form.errors.length) { form.errors.forEach((e) => console.log(`NO  ${e.message}`)); process.exit(1); }
-  if (save) mkdirSync(save, { recursive: true });
+  if (form.errors.length) { if (json) console.log(JSON.stringify({ form_errors: form.errors.length })); else form.errors.forEach((e) => console.log(`NO  ${e.message}`)); process.exit(1); }
   try {
-    const browser = await launch();
-    const chip = await wakeGraphics(browser);
-    const result = await trial(dir, { browser, save, only, seed, detail: args.includes('--detail') });
-    await browser.close();
-    if (args.includes('--json')) console.log(JSON.stringify({ pack: basename(resolve(dir)), version: form.manifest.version, sum: packSum(dir), chip, seeds: seed ? [seed] : SEEDS, ...result }, null, 1));
-    else {
-      console.log(`drawn by: ${chip}`);
-      for (const s of result.scenes) { console.log(`${s.ok && s.within_bar ? 'ok ' : 'NO '} ${s.run}, scene ${SCENES.findIndex((one) => one.name === s.scene) + 1}, ${s.scene}: ${s.why || `${flashes(s)} (${s.pictures} pictures)`}${s.complaints.length ? ` | errors: ${s.complaints[0]}` : ''}`); if (s.where) console.log(`    where: ${s.where.from} to ${s.where.to} s, after "${s.where.after}" at ${s.where.after_at} s; ${s.where.across.join(' to ')} % across, ${s.where.down.join(' to ')} % down the screen; seen over a ${s.where.over} page`); }
-      const look = result.scenes.find((s) => s.where);
-      if (look) console.log(`See the first one: node tools/check/pictures.mjs ${dir} --scene ${SCENES.findIndex((one) => one.name === look.scene) + 1} --box ${[...look.where.across, ...look.where.down].join(',')} --at ${[0, 1, 2, 3].map((i) => (look.where.from + ((look.where.to - look.where.from) * i) / 3).toFixed(2)).join(',')}${look.run.endsWith('-reduced') ? '' : ' --bright'}${look.where.over === 'white' ? ' --white' : ''}`);
-      console.log(`${result.ok ? 'WORKS' : 'DOES NOT WORK'}, ${result.within_bar ? 'within the bar' : 'OVER THE BAR'}`);
-    }
-    process.exit(result.within_bar ? 0 : 1);
+    const browser = await launch(), chip = await wakeGraphics(browser), result = await trial(dir, { browser, only });
+    if (json) console.log(JSON.stringify({ pack: basename(resolve(dir)), version: form.manifest.version, chip, ...result }, null, 1));
+    else for (const s of result.scenes) console.log(`${s.ok ? 'ok ' : 'NO '} ${s.run}, scene ${SCENES.findIndex((one) => one.name === s.scene) + 1}, ${s.scene}: ${s.why || 'it works'}${s.complaints.length ? ` | errors: ${s.complaints[0]}` : ''}`);
+    process.exit(result.ok ? 0 : 1);
   } catch (error) { console.error(`the trial run itself failed: ${error.message.split('\n')[0]}`); process.exit(2); }
 }

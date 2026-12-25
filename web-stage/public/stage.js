@@ -13,7 +13,7 @@
 export const LIMITS = { loadMs: 10000, silentMs: 2000, messagesPerSecond: 120 };
 
 export const DEFAULT_SETTINGS = Object.freeze({
-  intensity: 0.8, volume: 0.6, reduce_flashing: true, reduce_motion: false, quality: 1,
+  intensity: 0.8, volume: 0.6, reduce_flashing: false, reduce_motion: false, quality: 1,
 });
 
 /** What the pack may know about the device: coarse on purpose (contract, section 6). */

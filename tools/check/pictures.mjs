@@ -1,11 +1,10 @@
 #!/usr/bin/env node
 // Pictures of a pack without a screen, for an agent: on a computer and on a phone, while the voice speaks and after the words land.
 //
-//   node tools/check/pictures.mjs <pack folder> [--scene N] [--at 1.5,3,4.2] [--bright] [--white] [--out DIR]
+//   node tools/check/pictures.mjs <pack folder> [--scene N] [--at 1.5,3,4.2] [--white] [--out DIR]
 //   --scene: 1 to 4, the scenes of the check (1 is a spoken sentence); 5 is a silence, then talking.   --at: seconds into the scene.
-//   --bright: "less flashing" off (it is on unless the person turned it off).   --white: a white page behind the pack, not black.
+//   --white: a white page behind the pack, not black.
 //   --reduce-motion, --quality 1 to 3, --battery-saver: what a person may have chosen.
-//   --box 33,66,50,83: draws a frame there, in percent across and down (the check tells the place).
 // The folder holds the pictures of the last run only.
 //
 // The pictures come from the same clock moved by hand as the check, so "5.2 s" means the same in both. At the end the pack runs
@@ -27,11 +26,10 @@ export function timesFor(scene) {
   return [landing * 0.4, landing * 0.8, landing + 0.3, landing + 0.8, landing + 1.5, landing + 2.5].map((t) => Math.round(t * 10) / 10);
 }
 
-async function shoot(browser, lab, id, scene, size, { at, bright, white, out, settings, saver, box }) {
-  const { screen, scale } = SIZES[size], pack = await openPack(browser, lab, id, { screen: { ...screen, device: { ...screen.device, battery_saver: saver } }, scale, settings, seed: seedFor(scene), reduceFlashing: !bright, behind: white ? '#fff' : '#000' }), shots = [];
+async function shoot(browser, lab, id, scene, size, { at, white, out, settings, saver }) {
+  const { screen, scale } = SIZES[size], pack = await openPack(browser, lab, id, { screen: { ...screen, device: { ...screen.device, battery_saver: saver } }, scale, settings, seed: seedFor(scene), behind: white ? '#fff' : '#000' }), shots = [];
   try {
     if (pack.why) return { why: pack.why, complaints: pack.complaints };
-    if (box) await pack.page.evaluate(([left, right, top, bottom]) => { const frame = document.createElement('div'); Object.assign(frame.style, { position: 'fixed', left: `${left}%`, width: `${right - left}%`, top: `${top}%`, height: `${bottom - top}%`, border: '2px solid #f0f', boxSizing: 'border-box', zIndex: 9 }); document.body.append(frame); }, box);
     const start = pack.now();
     let next = 0;
     for (const seconds of at) {
@@ -61,7 +59,7 @@ async function sheet(browser, shots, file) {
 
 /** Pictures a second in real time, as the pack itself tells the stage. */
 async function speed(browser, lab, id, size) {
-  const pack = await openPack(browser, lab, id, { ...SIZES[size], reduceFlashing: true, byHand: false });
+  const pack = await openPack(browser, lab, id, { ...SIZES[size], byHand: false });
   try {
     if (pack.why) return null;
     await pack.send([{ type: 'moment', name: 'start', t: 0 }]);
@@ -73,9 +71,9 @@ async function speed(browser, lab, id, size) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), option = (name) => (args.includes(name) ? args.splice(args.indexOf(name), 2)[1] : null), flag = (name) => args.includes(name);
-  const number = Number(option('--scene') ?? 1), scene = [...SCENES, SILENCE][number - 1], times = option('--at'), box = option('--box')?.split(',').map(Number), quality = Number(option('--quality') ?? 1), given = option('--out'), dir = args.find((a) => !a.startsWith('--'));
+  const number = Number(option('--scene') ?? 1), scene = [...SCENES, SILENCE][number - 1], times = option('--at'), quality = Number(option('--quality') ?? 1), given = option('--out'), dir = args.find((a) => !a.startsWith('--'));
   const at = times ? times.split(',').map(Number).sort((a, b) => a - b) : scene && timesFor(scene), out = resolve(given || `${resolve(dir || '.')}-pictures`);
-  if (!dir || !scene || at.some((t) => !(t >= 0 && t < 60)) || ![1, 2, 3].includes(quality) || (box && (box.length !== 4 || box.some(Number.isNaN)))) { console.error('usage: node tools/check/pictures.mjs <pack folder> [--scene 1 to 5] [--at 1.5,3,4.2] [--bright] [--white] [--reduce-motion] [--quality 1 to 3] [--battery-saver] [--box left,right,top,bottom] [--out DIR]'); process.exit(2); }
+  if (!dir || !scene || at.some((t) => !(t >= 0 && t < 60)) || ![1, 2, 3].includes(quality)) { console.error('usage: node tools/check/pictures.mjs <pack folder> [--scene 1 to 5] [--at 1.5,3,4.2] [--white] [--reduce-motion] [--quality 1 to 3] [--battery-saver] [--out DIR]'); process.exit(2); }
   const { errors, manifest } = validatePack(dir);
   if (errors.length) { errors.forEach((e) => console.log(`NO  ${e.message}`)); process.exit(1); }
   if (`${out}/`.startsWith(`${resolve(dir)}/`)) { console.error('--out: choose a folder outside the pack, or the pictures become a part of it.'); process.exit(2); }
@@ -85,7 +83,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const browser = await launch(), chip = await wakeGraphics(browser), lab = await startLab({ folders: { [manifest.id]: resolve(dir) }, pages: { '/trial': PAGE } });
     let bad = 0;
     for (const size of Object.keys(SIZES)) {
-      const { why, shots, complaints } = await shoot(browser, lab, manifest.id, scene, size, { at, bright: flag('--bright'), white: flag('--white'), saver: flag('--battery-saver'), settings: { reduce_motion: flag('--reduce-motion'), quality }, box, out });
+      const { why, shots, complaints } = await shoot(browser, lab, manifest.id, scene, size, { at, white: flag('--white'), saver: flag('--battery-saver'), settings: { reduce_motion: flag('--reduce-motion'), quality }, out });
       if (complaints.length) console.log(`errors in the pack on a ${size}: ${complaints.slice(0, 3).join(' | ')}`);
       if (why) { console.log(`NO  ${size}: ${why}`); bad = 1; continue; }
       await sheet(browser, shots, join(out, `${size}-all.png`));
@@ -93,7 +91,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       if (!times) console.log(`    in real time on this computer: ${(await speed(browser, lab, manifest.id, size)) ?? 'no'} pictures a second (60 is full speed; drawn by ${chip}. An ordinary laptop or phone may be much slower)`);
     }
     await browser.close(); lab.close();
-    if (!bad) console.log(`Now look at them. "Less flashing" was ${flag('--bright') ? 'off' : 'on, as it is for most people; --bright turns it off'}.`);
+    if (!bad) console.log('Now look at them.');
     process.exit(bad);
   } catch (error) { console.error(`the pictures could not be made: ${error.message.split('\n')[0]}`); process.exit(2); }
 }

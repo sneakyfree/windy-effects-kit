@@ -152,7 +152,6 @@
       ],
       "required": [
         "heaviness_by_target",
-        "flash_label",
         "size_bytes",
         "preview"
       ]

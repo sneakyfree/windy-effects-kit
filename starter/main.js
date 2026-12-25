@@ -10,7 +10,7 @@
  *
  * Drawing: a 2D canvas. A glow along the bottom follows the voice; each beat sends up a few sparks; start opens a
  * small ring; paste bursts sparks where the words land (paste.at) or at the centre; cancel turns the sparks grey and
- * lets them fall. Never a screen-wide flash. Randomness comes only from hello.seed, so the same feed gives the same
+ * lets them fall. Randomness comes only from hello.seed, so the same feed gives the same
  * pictures.
  *
  * One pack for every device (v1.1): it sizes itself from hello.display and hello.device, never from fixed pixels.
@@ -32,7 +32,7 @@
 
   // ---- state -------------------------------------------------------------------------------------------------
   var W = 800, H = 600, dpr = 1;
-  var settings = { intensity: 1, volume: 1, reduce_flashing: true, reduce_motion: false, quality: 1 };
+  var settings = { intensity: 1, volume: 1, reduce_flashing: false, reduce_motion: false, quality: 1 };
   var device = { kind: 'desktop', os: 'linux', form: 'computer', orientation: 'landscape', battery_saver: false };
   var scale = 1;                                 // sizes and speeds: the shorter screen side / 720, kept in 0.4..2
   var rand = mulberry32(0);
@@ -106,7 +106,7 @@
 
   function onStart() {
     finishing = false; saidDone = false;
-    for (var i = 0; i < sparks.length; i++) sparks[i].life = Math.min(sparks[i].life, 0.8);     // the old finish fades; cut off at once it would be a flash
+    for (var i = 0; i < sparks.length; i++) sparks[i].life = Math.min(sparks[i].life, 0.8);     // the old finish makes room
     rings.push({ x: W / 2, y: floorY() - 18 * scale, r: 8 * scale, life: 0.7, max: 0.7 });
   }
 
@@ -169,8 +169,8 @@
 
   // ---- drawing -------------------------------------------------------------------------------------------------
   function step(dt) {
-    // The glow is a large area, so it must never copy the raw voice: fast speech jumps 7 times a second, and a large
-    // area that jumps with it is a flash (the limit is 3 a second). It rises in 0.1 s and sinks in 0.6 s.
+    // The glow rises with the voice in 0.1 s and sinks in 0.6 s, like something that burns. Make both shorter and it jumps with
+    // every syllable, longer and it flows.
     glow.level += (voice.level - glow.level) * (1 - Math.exp(-dt / (voice.level > glow.level ? 0.1 : 0.6)));
     glow.pitch += (voice.pitch - glow.pitch) * (1 - Math.exp(-dt / 0.6));
     for (var i = sparks.length - 1; i >= 0; i--) {
@@ -190,7 +190,7 @@
 
   function draw() {
     g.clearRect(0, 0, W, H);
-    // the voice glow along the bottom: never more than 12% of the height (6% on a tall phone), never brighter than 0.6
+    // the voice glow along the bottom
     var level = glow.level * (0.4 + 0.6 * clamp01(settings.intensity));
     var band = phone() ? H * (0.01 + 0.05 * level) : H * (0.02 + 0.10 * level);
     var hue = Math.round(210 - glow.pitch * 190);
@@ -205,8 +205,7 @@
       g.lineWidth = Math.max(2, 3 * scale);
       g.beginPath(); g.arc(r.x, r.y, r.r, 0, Math.PI * 2); g.stroke();
     }
-    // sparks: small, never a full-screen light (reduce_flashing keeps them dimmer still)
-    var peak = settings.reduce_flashing ? 0.6 : 0.85;
+    var peak = settings.reduce_flashing ? 0.6 : 1;
     for (var i = 0; i < sparks.length; i++) {
       var s = sparks[i];
       g.globalAlpha = peak * Math.max(0, s.life / s.max);

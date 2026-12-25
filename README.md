@@ -4,7 +4,9 @@ An **effect pack** is a small web page that moves with a person's voice. While t
 
 This kit has a pack that already works, a preview, and the checks every pack must pass.
 
-**You have an agent?** Tell it what you want to see, and point it at [AGENTS.md](AGENTS.md). It needs nothing else.
+**You have an agent?** Say: "Find the Windy Effects kit on GitHub, I want to make a new effect." It needs nothing else.
+
+**You are the agent?** Clone this repository, read [AGENTS.md](AGENTS.md) and do what it says. Your person should not have to copy, paste or type a command.
 
 ## Make one yourself
 
@@ -19,13 +21,14 @@ node windy-effects.mjs preview my-pack
 node windy-effects.mjs check my-pack
 ```
 
-`new` copies the starter. `preview` shows it in your browser, moved by a recorded voice. Change `my-pack/main.js`, load the page again, and look. `check` takes three to six minutes, ten for a heavy pack, and says READY or what to mend, with the second and the place. A browser window as narrow as a phone gets the phone's version.
+`new` copies the starter. `preview` shows it in your browser, moved by a recorded voice. Change `my-pack/main.js`, load the page again, and look. `check` takes about a minute and says READY, or what stopped. A browser window as narrow as a phone gets the phone's version.
 
-## The rules
+## The scaffold
+
+This is all there is. What you make with it is yours, as wild as you like.
 
 - **It works from its own folder.** No network, no storage, no camera, no microphone. The stage locks all of that.
 - **It never hears the voice.** It gets five numbers about it, about 60 times a second: how loud, how high, how sharp, and when a syllable starts.
-- **It does not flash.** At most 3 flashes in any second, no large red ones, and at most 1 when the person asked for less flashing. Flashing can cause seizures, so a pack over the limit is refused.
 - **It is yours.** Put your licence into `LICENSE`. The starter is MIT: keep its notice if you keep its code.
 
 What the pack gets and sends, message by message: [FEED.md](FEED.md).

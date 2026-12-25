@@ -27,8 +27,8 @@ setInterval(() => port.postMessage({ type: 'state', fps }), 1000);    // about o
 |---|---|
 | `display` | `{ w, h, dpr }`: your size in CSS pixels, and the pixel ratio. Size everything from this. |
 | `device` | `{ kind, os, form, orientation, battery_saver }`. `kind` is `desktop` or `phone`. Draw less on a phone, and less again with `battery_saver`. |
-| `settings` | `intensity` 0 to 1, `volume` 0 to 1, `reduce_flashing`, `reduce_motion`, `quality` 1 (full) to 3 (lightest) |
-| `seed` | Take your random numbers from this, so that the same voice gives the same pictures. Every start gets another one, so leave some room below the limit for flashing. |
+| `settings` | `intensity` 0 to 1, `volume` 0 to 1, `quality` 1 (full) to 3 (lightest), and `reduce_motion` and `reduce_flashing`: the person's own wishes, usually off. What you do with them is up to you |
+| `seed` | Take your random numbers from this, so that the same voice gives the same pictures. Every start gets another one. |
 | `allow` | `{ words, caret }`: what the person allowed this pack |
 | `feed`, `pack_id`, `os` | `1`, your id, the same as `device.os` |
 
@@ -46,7 +46,7 @@ setInterval(() => port.postMessage({ type: 'state', fps }), 1000);    // about o
 
 | `name` | When | Also has |
 |---|---|---|
-| `start` | the person begins. It can come again before you are done: start over, but let the old finish fade over about a second. Cutting it off is a flash. | |
+| `start` | the person begins. It can come again before you are done: start over. | |
 | `during` | now and then while they speak | `n` |
 | `warning` | the recording is nearly at its longest | `secondsLeft` |
 | `stop` | they stopped speaking. No more `voice` may come, and the last one need not be silent: let your own level sink to 0 from here | `durationSec` |
@@ -64,28 +64,13 @@ setInterval(() => port.postMessage({ type: 'state', fps }), 1000);    // about o
 |---|---|
 | `{ type: 'ready' }` | once, after your first picture |
 | `{ type: 'state', fps }` | about once a second, the whole time. After 2 seconds of silence the stage closes the pack. |
-| `{ type: 'done' }` | when the finish is over and nothing is left to draw: at most 6 seconds after `paste` |
-
-## Flashing
-
-Flashing pictures can cause seizures. The check looks at every single picture of your pack while it plays four scenes, on a computer's screen and a phone's:
-
-- at most **3 flashes in any second**, and no large red ones, whatever the settings;
-- at most **1** with `reduce_flashing` on. It is on unless the person turned it off.
-
-How to stay inside:
-
-- A large area never copies the voice. Follow it slowly, up in 0.1 s and down in 0.6 s. Fast speech has 7 syllables a second, and each would be a flash.
-- Quick things are thin or small: sparks, lines, drops. **But many small ones together are a large area.** A point flashes when its brightness goes up by a tenth of full white and down again. When a quarter of any 341 x 256 part of the screen does that, it counts, even as fine glitter. Keep moving texture (water, leaves, stars) below that contrast. A swarm that flies flashes each place once for every light that crosses it: tiny bright cores with faint halos, paths that do not cross, launches spread over a second.
-- No brightening of the whole screen with `reduce_flashing` on. Drawing everything at 60 % helps.
-- Fades are slow: a second or more for anything large. The check looks at your pack over a black page and over a white one, so a see-through scene that fades in or out gets brighter or darker on one of them.
-- Every moment counts, `warning` and `send` too. All of them are played.
-
-A scene over the limit comes with a line `where:` the seconds, the part of the screen, and the moment before it. Under the results stands the command that takes pictures of exactly that. Mend it, then run only that part again: `check <folder> --only laptop-reduced`.
+| `{ type: 'done' }` | when the finish is over and nothing is left to draw. The check waits a minute for it |
 
 ## What is behind your pack
 
-Nothing of yours: a black page on the web, and with other stages the person's own screen. So leave see-through what you do not need. A scene that fills the whole screen is allowed; then nothing behind it can be seen until it has faded, so do not keep it longer than its finish. When your person asks for a place, a forest or an ocean, fill the screen. When they ask for a thing, sparks or rain, leave the rest see-through.
+Nothing of yours: a black page on the web, and with other stages the person's own screen. So leave see-through what you do not need. A scene that fills the whole screen is allowed; then nothing behind it can be seen until it has faded, so end it with the finish. It may stay the whole time the person speaks. When your person asks for a place, a forest or an ocean, fill the screen. When they ask for a thing, sparks or rain, leave the rest see-through.
+
+**Sound** is not needed. An effect may make short ones itself with WebAudio, no louder than `volume`, with `sounds: true` in `SKILL.md`. Only when the words land or later: while the person speaks, their microphone would hear it.
 
 ## The folder
 
@@ -97,4 +82,4 @@ my-pack/
   LICENSE       whether others may reuse it
 ```
 
-Every file you need is in the folder. File names count exactly, capitals too. No script inside the page: put it into a file.
+Every file you need is in the folder. File names count exactly, capitals too. No script inside the page: put it into a file, and no `eval`. `fetch('engine.wasm')` and the like reach your own folder and nothing else.

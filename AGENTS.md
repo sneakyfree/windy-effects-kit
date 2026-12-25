@@ -1,28 +1,59 @@
 # For agents: build an effect pack from one sentence
 
-Your person says something like "build me an effect pack with a thunderstorm". This page takes you from there to a pack that passes the checks. Read [FEED.md](FEED.md) before you write code.
+Your person says something like "find the Windy Effects kit on GitHub, I want to make a new effect". This page takes you from there to an effect that plays on their screen and passes the checks. Read [FEED.md](FEED.md) before you write code.
+
+## Talk to your person like this
+
+- **Start with one short message.** Ask what they do not know you need: what they want to see (what moves while they talk, what happens when their words land), and the name to show as its maker. If they already said one of these, do not ask it again. If they have no idea, offer three in one line each.
+- **Then work alone.** You run every command. Nothing for them to copy, paste, install or decide until there is something to look at.
+- **Plain words.** Say "effect", not pack, manifest, canvas or repository. Say how long: setting up about 2 minutes, the whole effect usually 30 to 60.
+- **End by opening it on their screen** (step 8), not with a list of files.
+
+You need a computer on which you can run commands. Without one, say so instead of describing an effect that nobody can see.
+
+## What an effect can follow
+
+**You are free.** Any picture, any style, any idea, as loud and as wild as your person likes. Nobody judges taste here; the people who try it do. Two things make it alive, and you may use both, one, or parts of them.
+
+**1. The voice, live.** About 60 times a second you get how loud, how high and how sharp it is, and a tick for every syllable. Something people see must grow with `level` in the same moment: the fire is higher on a loud word and rests in a pause. An effect that ignores the voice feels dead, so leave it out only if your person wants that. You get these numbers, not the sound. For a wave line, draw your own and let `level` be its height.
+
+**2. The stages of a dictation.** Each can have its own look:
+
+| Stage | What happens | For example |
+|---|---|---|
+| `start` | the person begins | a flash of light, a curtain opens |
+| `during` | they are speaking | the main scene, moved by the voice |
+| `warning` | the time is nearly up | the light turns amber |
+| `stop` | they stopped | the scene holds its breath |
+| `process` | the words are worked out | something turns or gathers |
+| `paste` | the words land at the cursor | **the big finish** |
+| `send` | they press Enter afterwards | a last small wave |
+
+Two more, `words` and `cancel`, are in [FEED.md](FEED.md). `stop` and `paste` can come in the same second.
+
+## What you can build with
+
+Anything that ends as a web page in the folder. JavaScript or TypeScript, canvas, WebGL shaders, three.js, Pixi or p5; **Rust, C, C++, Go or Zig** as WebAssembly; pictures, video, fonts and 3D models. Python is good for making pictures or numbers beforehand; it does not run in the effect itself. Put every library into the folder, already built: nothing loads from the internet. A finished pack may be 5 MB as a zip. A program that installs on the computer (an .exe, a Python script) cannot be an effect: the locked frame is why people can try a stranger's effect without fear.
 
 ## Do this
 
-1. **Set up once**, in this folder: `npm install`, then `npx playwright install chromium`. Node.js 20.12 or newer.
-2. **Decide the picture yourself.** Two parts: what moves *while the person speaks*, and what happens *when the words land*. Ask your person only if their sentence leaves you no idea at all.
-3. **Start from the starter:** `node windy-effects.mjs new <folder> --name "<Name>" --by "<your person's public name>"`. Ask which name they want in public. Never use their account name or e-mail address on your own.
-4. **Draw.** Change `main.js`. Keep the parts that talk to the port: they already work. A 2D canvas is enough; WebGL is allowed.
-5. **Look at it.** `node windy-effects.mjs pictures <folder>` needs no screen: it writes `laptop-all.png` and `phone-all.png` into `<folder>-pictures`, six moments of a spoken sentence each, and says how many pictures a second your pack makes in real time (aim for 60, and remember that an ordinary laptop or phone is slower than most computers agents run on). Open both and look. `--at 1.5,3` takes other seconds, `--scene 5` begins with a silence, `--bright` shows it with "less flashing" off, `--reduce-motion`, `--quality 3` and `--battery-saver` show what those people get. A pack that passes the checks can still be ugly or empty: only looking tells. For your person: `node windy-effects.mjs preview <folder>` prints an address where it moves with a voice.
-6. **Check it, early and often.** Moving texture and big finishes are what fails, so check the first version that looks right, not the last. `node windy-effects.mjs check <folder> --only laptop-reduced` is the strictest quarter of the check. The whole check, without `--only`, takes 3 to 6 minutes, and 10 for a heavy pack or a busy computer: give it that time. Exit 0 is READY. Exit 1 says what to mend. Exit 2 means the check itself could not work, and says nothing about the pack.
-7. **Tidy the words.** `SKILL.md`: one or two plain sentences about what a person sees, `targets`, only the `moments` you react to, and `wants_caret: false` unless you use `at` of `paste`. The first lines of `main.js` still describe the starter. `LICENSE`: ask your person whether others may reuse the pack.
-8. **Show your person** the preview and say in one sentence what it does. They decide whether it is good.
+1. **Set up once.** Clone the kit to a place that lasts, such as `windy-effects-kit` in the home folder, never a temporary one. In it: `npm install`, then `npx playwright install chromium`. It needs Node.js 20.12 or newer; if that is missing, tell your person in one sentence and install it yourself the way that is usual on their computer. The new effect is a folder inside the kit.
+2. **Decide the picture yourself.** Two parts: what moves *while the person speaks*, and what happens *when the words land*. Fill in what they left open.
+3. **Start from the starter:** `node windy-effects.mjs new <folder> --name "<Name>" --by "<your person's public name>"`. Use the name they told you. Never take their account name or e-mail address.
+4. **Draw.** Change `main.js`. Keep the parts that talk to the port: they already work. A 2D canvas is enough for most ideas.
+5. **Look at it.** `node windy-effects.mjs pictures <folder>` needs no screen: it writes `laptop-all.png` and `phone-all.png` into `<folder>-pictures`, six moments of a spoken sentence each, and says how many pictures a second your pack makes in real time (aim for 60, and remember that an ordinary laptop or phone is slower than most computers agents run on). Open both and look. `--at 1.5,3` takes other seconds, `--scene 5` begins with a silence, `--reduce-motion`, `--quality 3` and `--battery-saver` show what those people get. A pack that passes the checks can still be ugly or empty: only looking tells. For your person: `node windy-effects.mjs preview <folder>` prints an address where it moves with a voice.
+6. **Check it.** `node windy-effects.mjs check <folder>` takes about a minute and asks one thing: does it work, through every stage, on a computer and on a phone? Exit 0 is READY. Exit 1 says what stopped. Exit 2 means the check itself could not work, and says nothing about the pack.
+7. **Tidy the words.** `SKILL.md`: one or two plain sentences about what a person sees, `targets`, only the `moments` you react to, and `wants_caret: false` unless you use `at` of `paste`. The first lines of `main.js` still describe the starter. Leave the licence as it is for now; you ask about it in step 8.
+8. **Show your person.** Keep `node windy-effects.mjs preview <folder> --open` running in the background: it opens their browser. Tell them to press Start, and say in one sentence what the effect does. If no window can open where you run, give them the address it prints and say on which computer it works. Say that the voice is a recording: the preview does not listen to them. They decide whether it is good. Change what they ask for, check again, show it again. Then ask one thing: may others reuse this effect? It carries the MIT licence, which says yes. For a no, write `license: proprietary` in `SKILL.md`, and in `LICENSE` "All rights reserved" with their name, above the starter's notice, which stays.
 
-Sending a pack in is not open yet: packs cannot be published or sold. Do not look for a way around that. Tell your person the pack is ready, and where the folder is.
+Sending a pack in is not open yet: packs cannot be published or sold, and Windy Word does not play them yet. Do not look for a way around that. Tell your person where the effect is kept, in one sentence.
 
 ## What goes wrong most
 
 | You see | Why | Do |
 |---|---|---|
-| "5 flashes in the worst second, 3 allowed" | read the line `where:` under it. While talking: a large area follows every syllable, or fine glitter covers much of the screen. After "start" or "cancel": the old finish was cut off. After "paste": too much is bright at once, or a swarm crosses the same places | follow the voice slowly, up in 0.1 s, down in 0.6 s (`step` in the starter); less contrast in moving texture; fade over a second; smaller cores, faint halos, paths that do not cross, a finish spread over a second |
-| over the limit only in `-reduced` | `settings.reduce_flashing` is not used | draw softer, no brightening of the whole screen |
 | "it never said ready" | an error before the first picture, or a file that is not in the folder | open the preview and read the browser's console |
-| "it never said done" | the finish takes longer than 6 seconds, or never ends | send `done` when nothing is left to draw |
+| "it never said done" | the finish never ends | send `done` when nothing is left to draw |
 | the console talks of an "unrecognized" directive or feature (`webrtc`, `bluetooth`) or an "origin-keyed agent cluster" | some browsers do not know those rules yet | nothing, it is harmless |
 | the stage closed the pack | no `state` for 2 seconds | send `state` about once a second, all the time |
 | it looks right on a computer and wrong on a phone | fixed pixels | size everything from `hello.display` |

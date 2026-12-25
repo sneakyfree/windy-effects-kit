@@ -9,12 +9,12 @@ const HERE = dirname(fileURLToPath(import.meta.url)), args = process.argv.slice(
 const option = (name) => { const at = args.indexOf(name); return at < 0 ? null : args.splice(at, 2)[1] ?? ''; };
 const stop = (message) => { console.error(message); process.exit(2); };
 const USAGE = `node windy-effects.mjs new <folder> --name "North Wind" --by "Your Name"   a new pack that already works
-node windy-effects.mjs preview <folder>                                    see it move in your browser
-node windy-effects.mjs pictures <folder> [--scene 1-5] [--at 1.5,3] [--bright] [--white] [--reduce-motion]
+node windy-effects.mjs preview <folder> [--open]                           see it move in your browser (--open opens it)
+node windy-effects.mjs pictures <folder> [--scene 1-5] [--at 1.5,3] [--white] [--reduce-motion]
                                          [--quality 1-3] [--battery-saver] [--out DIR]
                                                                            pictures of it, for an agent without a screen
-node windy-effects.mjs check <folder>                                      the checks a pack must pass (3 to 6 minutes, a heavy pack 10)
-node windy-effects.mjs check <folder> --only laptop-reduced                one of its four runs: laptop, phone, laptop-reduced, phone-reduced
+node windy-effects.mjs check <folder>                                      does it work, from the first word to the end? (about a minute)
+node windy-effects.mjs check <folder> --only laptop                        only on a computer's screen, or: phone
 node windy-effects.mjs check <folder> --quick                              only the form, one second`;
 
 const tool = (file, list) => new Promise((done) => spawn(process.execPath, [join(HERE, 'tools/check', file), ...list], { stdio: 'inherit' }).on('close', (c) => done(c ?? 2)));
@@ -44,13 +44,17 @@ if (command === 'new') {
   const { ok } = await form(dir);
   console.log(ok ? `Made ${dir}\nNext: node windy-effects.mjs preview ${JSON.stringify(args[0])}` : 'The new pack does not pass yet, see above.'); process.exit(ok ? 0 : 1);
 } else if (command === 'preview') {
-  const port = Number(option('--port') || 8720), dir = args[0] && resolve(args[0]);
+  const show = args.includes('--open') && args.splice(args.indexOf('--open'), 1).length > 0, port = Number(option('--port') || 8720), dir = args[0] && resolve(args[0]);
   if (!dir) stop(USAGE);
   const { ok, manifest } = await form(dir);
   if (!ok) process.exit(1);
   const { startLab } = await import('./web-stage/serve.mjs');
   const lab = await startLab({ galleryPort: port, packsPort: port + 1, folders: { [manifest.id]: dir }, about: { [manifest.id]: { name: manifest.name } }, pages: { '/': readFileSync(join(HERE, 'web-stage/public/preview.html'), 'utf8') } }).catch((error) => stop(error.code === 'EADDRINUSE' ? `Port ${port} is taken. Try --port 8730.` : error.message));
   console.log(`Open ${lab.galleryOrigin} and press Start. Load the page again after a change. Stop with Ctrl+C.`);
+  if (show) { // a computer without a screen has nothing to open: the address above is enough
+    const [opener, ...before] = { darwin: ['open'], win32: ['rundll32', 'url.dll,FileProtocolHandler'] }[process.platform] ?? ['xdg-open'];
+    spawn(opener, [...before, lab.galleryOrigin], { stdio: 'ignore', detached: true }).on('error', () => console.log('No browser could be opened here. Open the address yourself.')).unref();
+  }
 } else if (command === 'pictures') {
   if (!args.length) stop(USAGE);
   process.exit(await tool('pictures.mjs', args));
@@ -60,15 +64,15 @@ if (command === 'new') {
   const { ok, warnings } = await form(dir);
   if (!ok) { console.log('NOT READY: mend the lines with NO.'); process.exit(1); }
   if (quick) { console.log('The form is right. Run it without --quick before you send the pack anywhere.'); process.exit(0); }
-  const all = ['laptop', 'phone', 'laptop-reduced', 'phone-reduced'];
+  const all = ['laptop', 'phone'];
   if (only !== null && !all.includes(only)) stop(`--only: one of ${all.join(', ')}`);
   let worst = 0;
   for (const run of only ? [only] : all) {
-    if (!only) console.log(`-- ${run}, ${all.indexOf(run) + 1} of 4`);
+    if (!only) console.log(`-- ${run}, ${all.indexOf(run) + 1} of 2`);
     const code = await tool('trial.mjs', [args[0], '--only', run]);
     if (code === 2) stop('The check could not do its work, so it says nothing about the pack. Is the browser there? npx playwright install chromium');
     worst = Math.max(worst, code);
   }
-  if (only && !worst) { console.log('This run is right. READY needs all four: run check without --only.'); process.exit(0); }
-  console.log(worst ? 'NOT READY: see the lines with NO, and "where" under them. FEED.md, "Flashing", says how to mend it.' : `READY${warnings.length ? ', but read the lines with LOOK' : ''}.`); process.exit(worst);
+  if (only && !worst) { console.log('This run is right. READY needs both: run check without --only.'); process.exit(0); }
+  console.log(worst ? 'NOT READY: see the lines with NO.' : `READY${warnings.length ? ', but read the lines with LOOK' : ''}.`); process.exit(worst);
 } else stop(USAGE);

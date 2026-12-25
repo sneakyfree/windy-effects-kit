@@ -6,7 +6,8 @@
 // answers below lock the page in three ways at once, so that one mistake is not enough:
 //   1. CSP `sandbox allow-scripts`: the page gets an origin of its own that nobody shares, even when it is opened
 //      outside the player. No storage, no cookies, no popups, no forms, no top navigation.
-//   2. CSP with no network: connect-src 'none', no frames, files only from this origin.
+//   2. CSP with no network: files only from this pack's own address, no frames. (fetch may read them too, since 2026-12-25: that is
+//      how Rust, C++ and most libraries load their parts. It opens nothing new: a picture could always ask this address.)
 //   3. Permissions-Policy: no microphone, camera, clipboard, location and so on.
 // The fourth lock is the GALLERY page's own CSP `frame-src https://*.<packs host>`: without it a pack could navigate its own
 // frame to a stranger's address and carry numbers out in the address. galleryCsp() below writes it.
@@ -41,7 +42,7 @@ export function packCsp(origin, galleryOrigins) {
     `media-src ${origin} data: blob:`,
     `font-src ${origin} data:`,
     'worker-src blob:',
-    "connect-src 'none'",
+    `connect-src ${origin}`,
     "frame-src 'none'",
     "object-src 'none'",
     "base-uri 'none'",

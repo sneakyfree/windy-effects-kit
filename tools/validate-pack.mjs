@@ -20,8 +20,7 @@
 //   desktop is a target (E_DESKTOP_HEAVINESS).
 //
 // This only WARNS about network code. The real protection is Windy Word's sandbox: a pack there cannot
-// reach the network whatever its code says. The trial run and the flash count
-// are in tools/check/trial.mjs.
+// reach the network whatever its code says. The trial run is in tools/check/trial.mjs.
 //
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { join, resolve, relative, sep, dirname, extname } from 'node:path';
