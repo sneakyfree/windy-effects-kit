@@ -21,7 +21,7 @@ node windy-effects.mjs preview my-pack
 node windy-effects.mjs check my-pack
 ```
 
-`new` copies the starter. `preview` shows it in your browser, moved by a recorded voice. Change `my-pack/main.js`, load the page again, and look. `check` takes about a minute and says READY, or what stopped. A browser window as narrow as a phone gets the phone's version.
+`new` copies the starter. `preview` shows it in your browser, moved by a recorded voice. Change `my-pack/main.js` and look: the page plays the new version by itself. `check` takes about a minute and says READY, or what stopped. A browser window as narrow as a phone gets the phone's version.
 
 ## The scaffold
 

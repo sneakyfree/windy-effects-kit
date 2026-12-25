@@ -67,7 +67,7 @@ if (command === 'new') {
   if (!ok) process.exit(1);
   const { startLab } = await import('./web-stage/serve.mjs');
   const lab = await startLab({ galleryPort: port, packsPort: port + 1, folders: { [manifest.id]: dir }, about: { [manifest.id]: { name: manifest.name } }, pages: { '/': readFileSync(join(HERE, 'web-stage/public/preview.html'), 'utf8') } }).catch((error) => stop(error.code === 'EADDRINUSE' ? `Port ${port} is taken. Try --port 8730.` : error.message));
-  console.log(`Open ${lab.galleryOrigin} and press Start. Load the page again after a change. Stop with Ctrl+C.`);
+  console.log(`Open ${lab.galleryOrigin} and press Start. It plays every change by itself. Stop with Ctrl+C.`);
   if (show) { // a computer without a screen has nothing to open: the address above is enough
     const [opener, ...before] = { darwin: ['open'], win32: ['rundll32', 'url.dll,FileProtocolHandler'] }[process.platform] ?? ['xdg-open'];
     spawn(opener, [...before, lab.galleryOrigin], { stdio: 'ignore', detached: true }).on('error', () => console.log('No browser could be opened here. Open the address yourself.')).unref();

@@ -696,13 +696,6 @@
             }
           }
         },
-        "flash_label": {
-          "type": "string",
-          "enum": [
-            "none",
-            "flashing"
-          ]
-        },
         "size_bytes": {
           "type": "integer",
           "minimum": 0

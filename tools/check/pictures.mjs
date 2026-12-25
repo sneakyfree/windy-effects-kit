@@ -4,7 +4,7 @@
 //   node tools/check/pictures.mjs <pack folder> [--scene N] [--at 1.5,3,4.2] [--white] [--out DIR]
 //   --scene: 1 to 4, the scenes of the check (1 is a spoken sentence); 5 is a silence, then talking.   --at: seconds into the scene.
 //   --white: a white page behind the pack, not black.
-//   --reduce-motion, --quality 1 to 3, --battery-saver: what a person may have chosen.
+//   --reduce-motion, --quality 1 to 3, --battery-saver, --place 0 to 100, --height 25 to 300, --color #RRGGBB or rainbow: what a person may have chosen.
 // The folder holds the pictures of the last run only.
 //
 // The pictures come from the same clock moved by hand as the check, so "5.2 s" means the same in both. At the end the pack runs
@@ -71,9 +71,9 @@ async function speed(browser, lab, id, size) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), option = (name) => (args.includes(name) ? args.splice(args.indexOf(name), 2)[1] : null), flag = (name) => args.includes(name);
-  const number = Number(option('--scene') ?? 1), scene = [...SCENES, SILENCE][number - 1], times = option('--at'), quality = Number(option('--quality') ?? 1), given = option('--out'), dir = args.find((a) => !a.startsWith('--'));
+  const number = Number(option('--scene') ?? 1), scene = [...SCENES, SILENCE][number - 1], times = option('--at'), quality = Number(option('--quality') ?? 1), place = option('--place'), height = option('--height'), color = option('--color'), given = option('--out'), dir = args.find((a) => !a.startsWith('--'));
   const at = times ? times.split(',').map(Number).sort((a, b) => a - b) : scene && timesFor(scene), out = resolve(given || `${resolve(dir || '.')}-pictures`);
-  if (!dir || !scene || at.some((t) => !(t >= 0 && t < 60)) || ![1, 2, 3].includes(quality)) { console.error('usage: node tools/check/pictures.mjs <pack folder> [--scene 1 to 5] [--at 1.5,3,4.2] [--white] [--reduce-motion] [--quality 1 to 3] [--battery-saver] [--out DIR]'); process.exit(2); }
+  if (!dir || !scene || at.some((t) => !(t >= 0 && t < 60)) || ![1, 2, 3].includes(quality) || !(Number(place) >= 0 && Number(place) <= 100)) { console.error('usage: node tools/check/pictures.mjs <pack folder> [--scene 1 to 5] [--at 1.5,3,4.2] [--white] [--reduce-motion] [--quality 1 to 3] [--place 0 to 100] [--height 25 to 300] [--color #RRGGBB|rainbow] [--battery-saver] [--out DIR]'); process.exit(2); }
   const { errors, manifest } = validatePack(dir);
   if (errors.length) { errors.forEach((e) => console.log(`NO  ${e.message}`)); process.exit(1); }
   if (`${out}/`.startsWith(`${resolve(dir)}/`)) { console.error('--out: choose a folder outside the pack, or the pictures become a part of it.'); process.exit(2); }
@@ -83,7 +83,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const browser = await launch(), chip = await wakeGraphics(browser), lab = await startLab({ folders: { [manifest.id]: resolve(dir) }, pages: { '/trial': PAGE } });
     let bad = 0;
     for (const size of Object.keys(SIZES)) {
-      const { why, shots, complaints } = await shoot(browser, lab, manifest.id, scene, size, { at, white: flag('--white'), saver: flag('--battery-saver'), settings: { reduce_motion: flag('--reduce-motion'), quality }, out });
+      const { why, shots, complaints } = await shoot(browser, lab, manifest.id, scene, size, { at, white: flag('--white'), saver: flag('--battery-saver'), settings: { reduce_motion: flag('--reduce-motion'), quality, ...(height === null ? {} : { height: Number(height) }), ...(color === null ? {} : { color }), ...(place === null ? {} : { place: Number(place) }) }, out });
       if (complaints.length) console.log(`errors in the pack on a ${size}: ${complaints.slice(0, 3).join(' | ')}`);
       if (why) { console.log(`NO  ${size}: ${why}`); bad = 1; continue; }
       await sheet(browser, shots, join(out, `${size}-all.png`));

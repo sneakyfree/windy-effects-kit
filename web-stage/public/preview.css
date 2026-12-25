@@ -9,4 +9,5 @@ nav { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
 button { font: inherit; min-height: 2.75rem; padding: 0 1.1rem; border: 0; border-radius: 0.6rem; background: #22252c; color: #fff; cursor: pointer; }
 button.main { background: #fbbf24; color: #0a0a0a; font-weight: 700; }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#live { color: #fff; }
 #note { color: #fbbf24; min-height: 1.5rem; }

@@ -133,6 +133,7 @@ export function validatePack(dirIn, opts = {}) {
   const v = validators();
   // Both rule books read the effect_pack block. A mistake there is told once, by windy.effect.v1; the drop's own word on it
   // is kept only when windy.effect.v1 finds nothing, so no mistake is ever lost.
+  if (fm.effect_pack && typeof fm.effect_pack === 'object') delete fm.effect_pack.flash_label;      // an old word: not refused, dropped
   const dropErrors = v.drop(fm) ? [] : [...v.drop.errors], inBlock = (e) => e.instancePath.startsWith('/effect_pack');
   const tellDrop = (list) => { if (list.length) for (const l of ajvLines(list)) err('E_DROP_SCHEMA', `windy.drop.v1: ${l}`); };
   tellDrop(dropErrors.filter((e) => !inBlock(e)));

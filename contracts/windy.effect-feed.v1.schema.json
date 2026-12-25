@@ -208,6 +208,10 @@
               "type": "boolean"
             }
           }
+        },
+        "saved": {
+          "type": "string",
+          "maxLength": 65536
         }
       }
     },
@@ -559,6 +563,78 @@
         }
       }
     },
+    "play": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "on"
+      ],
+      "properties": {
+        "type": {
+          "const": "play"
+        },
+        "on": {
+          "type": "boolean"
+        }
+      }
+    },
+    "pointer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "x",
+        "y",
+        "down"
+      ],
+      "properties": {
+        "type": {
+          "const": "pointer"
+        },
+        "id": {
+          "type": "integer"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "down": {
+          "type": "boolean"
+        }
+      }
+    },
+    "key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "place",
+        "down"
+      ],
+      "properties": {
+        "type": {
+          "const": "key"
+        },
+        "place": {
+          "enum": [
+            "up",
+            "down",
+            "left",
+            "right",
+            "jump",
+            "fire",
+            "run"
+          ]
+        },
+        "down": {
+          "type": "boolean"
+        }
+      }
+    },
     "bye": {
       "type": "object",
       "additionalProperties": false,
@@ -589,6 +665,15 @@
           "$ref": "#/$defs/deviceMsg"
         },
         {
+          "$ref": "#/$defs/play"
+        },
+        {
+          "$ref": "#/$defs/pointer"
+        },
+        {
+          "$ref": "#/$defs/key"
+        },
+        {
           "$ref": "#/$defs/bye"
         }
       ]
@@ -616,6 +701,25 @@
       "properties": {
         "type": {
           "const": "ready"
+        },
+        "plays": {
+          "type": "boolean"
+        }
+      }
+    },
+    "save": {
+      "type": "object",
+      "required": [
+        "type",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "save"
+        },
+        "data": {
+          "type": "string",
+          "maxLength": 65536
         }
       }
     },
@@ -650,6 +754,9 @@
       "oneOf": [
         {
           "$ref": "#/$defs/loading"
+        },
+        {
+          "$ref": "#/$defs/save"
         },
         {
           "$ref": "#/$defs/ready"

@@ -65,9 +65,34 @@ setInterval(() => port.postMessage({ type: 'state', fps }), 1000);    // about o
 | Message | When |
 |---|---|
 | `{ type: 'loading', progress }` | only for a large effect: how much is loaded, 0 to 1. You have 10 seconds to say `ready`, and every step forward gives you 10 more. The person sees the percentage. |
-| `{ type: 'ready' }` | once, after your first picture |
-| `{ type: 'state', fps }` | about once a second, the whole time. After 2 seconds of silence the stage closes the pack. |
+| `{ type: 'ready' }` | once, after your first picture. `{ type: 'ready', plays: true }` when it can be played |
+| `{ type: 'state', fps }` | about once a second, the whole time. After 5 seconds of silence the stage closes the pack. |
 | `{ type: 'done' }` | when the finish is over and nothing is left to draw. The check waits a minute for it |
+| `{ type: 'save', data }` | a text of up to 65536 letters that you want back the next time, such as a high score |
+
+## A game
+
+Say `plays: true` with `ready`, and the page shows a button "Play it". When the person presses it you get `{ type: 'play', on: true }`, and `{ type: 'play', on: false }` when they stop. In between come:
+
+| Message | What it says |
+|---|---|
+| `{ type: 'pointer', id, x, y, down }` | mouse, finger or pen: `x` and `y` are pixels of your page, `down` whether it is pressed, `id` tells two fingers apart. At most once a picture |
+| `{ type: 'key', place, down }` | `up`, `down`, `left`, `right` (arrows, or W A S D), `jump` (space), `fire` (Enter), `run` (shift) went down or up |
+
+It is the same on a computer and on a phone with a finger. Your page gets no real clicks and keys, so `addEventListener('keydown')` stays silent. Never call `focus()`: a pack that takes the keyboard is closed at once. A game library that listens for real keys is served by these lines:
+
+```js
+const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', jump: 'Space', fire: 'Enter', run: 'ShiftLeft' };
+let pressed = false;
+function hands(m) {   // call it with every message
+  if (m.type === 'key') window.dispatchEvent(new KeyboardEvent(m.down ? 'keydown' : 'keyup', { code: KEY[m.place], key: { jump: ' ', run: 'Shift' }[m.place] || KEY[m.place], bubbles: true }));
+  if (m.type === 'pointer') { const kind = m.down === pressed ? 'move' : m.down ? 'down' : 'up'; pressed = m.down; canvas.dispatchEvent(new PointerEvent('pointer' + kind, { pointerId: m.id, clientX: m.x, clientY: m.y, buttons: +m.down, bubbles: true })); }
+}
+```
+
+The voice goes on while they play: a game that is steered by shouting is welcome. While somebody dictates into another program nobody can play, so the effect must also be worth watching without a hand on it.
+
+What you `save` comes back as `saved` in the next `hello`. It stays on that person's device, and nobody else sees it. There is no `localStorage` in a pack. A pack that is given the words themselves cannot save.
 
 ## What is behind your pack
 
