@@ -13,7 +13,7 @@ Your person says something like "build me an effect pack with a thunderstorm". T
 7. **Tidy the words.** `SKILL.md`: one or two plain sentences about what a person sees, `targets`, only the `moments` you react to, and `wants_caret: false` unless you use `at` of `paste`. The first lines of `main.js` still describe the starter. `LICENSE`: ask your person whether others may reuse the pack.
 8. **Show your person** the preview and say in one sentence what it does. They decide whether it is good.
 
-Sending a pack in is not open yet. Do not look for a way around that. Tell your person the pack is ready, and where the folder is.
+Sending a pack in is not open yet: packs cannot be published or sold. Do not look for a way around that. Tell your person the pack is ready, and where the folder is.
 
 ## What goes wrong most
 
