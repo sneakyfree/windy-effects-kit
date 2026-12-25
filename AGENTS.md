@@ -41,7 +41,9 @@ Two more, `words` and `cancel`, are in [FEED.md](FEED.md). `stop` and `paste` ca
 
 ## What you can build with
 
-Anything that ends as a web page in the folder. JavaScript or TypeScript, canvas, WebGL shaders, three.js, Pixi or p5; **Rust, C, C++, Go or Zig** as WebAssembly; pictures, video, fonts and 3D models. **Python** runs too: `new <folder> ... --python` gives you a starter whose whole effect is one Python file. Put every library into the folder, already built: nothing loads from the internet. A finished pack may be 5 MB as a zip. A program that installs on the computer (an .exe, a script that runs outside the page) cannot be an effect: the locked frame is why people can try a stranger's effect without fear.
+Anything that ends as a web page in the folder. JavaScript or TypeScript, canvas, WebGL shaders, three.js, Pixi or p5; **Rust, C, C++, Go or Zig** as WebAssembly; pictures, video, fonts and 3D models. **Python** runs too: `new <folder> ... --python` gives you a starter whose whole effect is one Python file. Put every library into the folder, already built: nothing loads from the internet. A finished pack may be as large as **1 GB**: a whole film, a whole game. Say how far a large one is (`loading`, in [FEED.md](FEED.md)), or it is closed while it loads. A program that installs on the computer (an .exe, a script that runs outside the page) cannot be an effect: the locked frame is why people can try a stranger's effect without fear.
+
+**Film:** mp4 with H.264 plays on every computer and phone. Make it with `-movflags +faststart`, then it starts with its first second. Give the `<video>` `muted playsinline`. An iPhone loads a film only when it is told to play: call `play()` at `hello`, and `pause()` once the first picture is there. The check plays such films with Chrome or Edge; if neither is installed: `npx playwright install chrome`.
 
 ## Do this
 

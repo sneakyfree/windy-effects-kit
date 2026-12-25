@@ -88,6 +88,9 @@
       "type": "integer",
       "minimum": 0
     },
+    "plays": {
+      "type": "boolean"
+    },
     "preview": {
       "$ref": "#/$defs/packPath"
     },

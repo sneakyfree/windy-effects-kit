@@ -160,7 +160,7 @@ export function validatePack(dirIn, opts = {}) {
     }
     if (typeof ep.preview === 'string' && !isFile(dir, ep.preview)) err('E_NO_PREVIEW', `effect_pack.preview ${ep.preview} is not in the pack folder`);
     if (!opts.published) {
-      for (const k of ['heaviness', 'heaviness_by_target', 'size_bytes']) if (k in ep) warn('W_CHECKER_FIELD', `effect_pack.${k} is measured and written by the publish checks; your value will be replaced`);
+      for (const k of ['heaviness', 'heaviness_by_target', 'plays', 'size_bytes']) if (k in ep) warn('W_CHECKER_FIELD', `effect_pack.${k} is measured and written by the publish checks; your value will be replaced`);
     }
   }
   if (!['LICENSE', 'LICENSE.md', 'LICENSE.txt'].some((name) => isFile(dir, name))) err('E_NO_LICENSE', 'add a file named LICENSE that says what others may do with your pack');

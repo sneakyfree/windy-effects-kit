@@ -15,7 +15,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startLab } from '../../web-stage/serve.mjs';
 import { validatePack } from '../validate-pack.mjs';
-import { LAPTOP, launch, openPack, PAGE, PHONE, SCENES, seedFor, SILENCE, wakeGraphics } from './trial.mjs';
+import { LAPTOP, launch, openPack, PAGE, PHONE, SCENES, seedFor, sharpness, SILENCE, wakeGraphics } from './trial.mjs';
 
 const SIZES = { laptop: { screen: LAPTOP, scale: 1 }, phone: { screen: PHONE, scale: 2 } };
 
@@ -27,7 +27,7 @@ export function timesFor(scene) {
 }
 
 async function shoot(browser, lab, id, scene, size, { at, white, out, settings, saver }) {
-  const { screen, scale } = SIZES[size], pack = await openPack(browser, lab, id, { screen: { ...screen, device: { ...screen.device, battery_saver: saver } }, scale, settings, seed: seedFor(scene), behind: white ? '#fff' : '#000' }), shots = [];
+  const { screen, scale } = SIZES[size], pack = await openPack(browser, lab, id, { screen: { ...screen, device: { ...screen.device, battery_saver: saver } }, scale: sharpness(browser, scale), settings, seed: seedFor(scene), behind: white ? '#fff' : '#000' }), shots = [];
   try {
     if (pack.why) return { why: pack.why, complaints: pack.complaints };
     const start = pack.now();
@@ -80,7 +80,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   mkdirSync(out, { recursive: true });
   for (const old of readdirSync(out)) if (/^(laptop|phone)-(all|\d+\.\d+s)\.png$/.test(old)) rmSync(join(out, old));      // only what this program writes
   try {
-    const browser = await launch(), chip = await wakeGraphics(browser), lab = await startLab({ folders: { [manifest.id]: resolve(dir) }, pages: { '/trial': PAGE } });
+    const browser = await launch(dir), chip = await wakeGraphics(browser), lab = await startLab({ folders: { [manifest.id]: resolve(dir) }, pages: { '/trial': PAGE } });
     let bad = 0;
     for (const size of Object.keys(SIZES)) {
       const { why, shots, complaints } = await shoot(browser, lab, manifest.id, scene, size, { at, white: flag('--white'), saver: flag('--battery-saver'), settings: { reduce_motion: flag('--reduce-motion'), quality, ...(height === null ? {} : { height: Number(height) }), ...(color === null ? {} : { color }), ...(place === null ? {} : { place: Number(place) }) }, out });
