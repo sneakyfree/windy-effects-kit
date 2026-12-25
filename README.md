@@ -33,6 +33,11 @@ This is all there is. What you make with it is yours, as wild as you like.
 
 What the pack gets and sends, message by message: [FEED.md](FEED.md).
 
+## Building an editor or a page of your own
+
+- [`web-stage/public/from-files.js`](web-stage/public/from-files.js) plays an effect straight from files your page has in its hands, in the browser alone: no server, no Node. Its first lines show how. It needs `stage.js` and `boot.js` beside it. The page that uses it must carry the rule `frame-src 'none'`; [`files.html`](web-stage/public/files.html) is such a page, small and ready. It is for the preview of a person's own work: somebody else's effect, also one to remix, is not own work until its files were looked at, and plays from its own address until then.
+- [`starters.json`](starters.json) holds both starters, JavaScript and Python, as one list of files. Fill in the four marks it names.
+
 ## Sending a pack in
 
 This is not open yet: packs cannot be published or sold. The contract in `contracts/vendor` already knows prices and tips, but those doors are closed. The numbers in it (prices, shares, refund days) are defaults of a file format, not an offer. When sending in opens, windyword.ai/effects says so and this page explains how. Until then you can make packs, preview them and check them.

@@ -64,8 +64,8 @@ function catchHands(mount, frame, send) {
 }
 
 export function openStage({ mount, url, html, packId, settings = DEFAULT_SETTINGS, seed = 1, onEvent = () => {}, limits = LIMITS,
-  device = describeDevice, allow = { words: false, caret: false }, saved = null }) {
-  const frame = document.createElement('iframe');
+  device = describeDevice, allow = { words: false, caret: false }, saved = null, pages = 1 }) {
+  const frame = document.createElement('iframe');      // pages: how often its page may load; two only when the page's files are handed over (from-files.js)
   frame.setAttribute('sandbox', 'allow-scripts');       // never allow-same-origin
   frame.setAttribute('allow', 'autoplay');              // sound only; everything else stays refused
   frame.setAttribute('referrerpolicy', 'no-referrer');
@@ -150,7 +150,7 @@ export function openStage({ mount, url, html, packId, settings = DEFAULT_SETTING
 
   window.addEventListener('message', takePort);
   document.addEventListener('visibilitychange', wake);
-  frame.addEventListener('load', () => { loads += 1; if (loads > 1) fail('navigated'); });
+  frame.addEventListener('load', () => { loads += 1; if (loads > pages) fail('navigated'); });
   if (html) frame.srcdoc = html; else frame.src = url;        // html: a pack that lies inside the app (phone-stage)
   mount.append(frame);
   observer.observe(mount);

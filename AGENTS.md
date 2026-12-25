@@ -65,6 +65,7 @@ Sending a pack in is not open yet: packs cannot be published or sold, and Windy 
 | "it never said ready" | an error before the first picture, or a file that is not in the folder | open the preview and read the browser's console |
 | "it never said done" | the finish never ends | send `done` when nothing is left to draw |
 | the console talks of an "unrecognized" directive or feature (`webrtc`, `bluetooth`) or an "origin-keyed agent cluster" | some browsers do not know those rules yet | nothing, it is harmless |
+| it stops just as the words land | a picture can carry an earlier time than the message before it, so a time since that message was below zero | `Math.max(0, now - since)` |
 | the stage closed the pack | no `state` for 5 seconds | send `state` about once a second, all the time |
 | it looks right on a computer and wrong on a phone | fixed pixels | size everything from `hello.display` |
 
