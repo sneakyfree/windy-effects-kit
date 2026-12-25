@@ -32,7 +32,7 @@ What the pack gets and sends, message by message: [FEED.md](FEED.md).
 
 ## Sending a pack in
 
-This is not open yet: packs cannot be published or sold. The contract in `contracts/vendor` already knows prices and tips, but those doors are closed. When sending in opens, windyword.ai/effects says so and this page explains how. Until then you can make packs, preview them and check them.
+This is not open yet: packs cannot be published or sold. The contract in `contracts/vendor` already knows prices and tips, but those doors are closed. The numbers in it (prices, shares, refund days) are defaults of a file format, not an offer. When sending in opens, windyword.ai/effects says so and this page explains how. Until then you can make packs, preview them and check them.
 
 ## Licence
 

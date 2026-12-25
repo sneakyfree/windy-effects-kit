@@ -9,7 +9,10 @@ import { servePack, galleryCsp } from './pack-origin.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(HERE, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.wav': 'audio/wav', '.mp3': 'audio/mpeg' };
-const listen = (server, port) => new Promise((done) => server.listen(port, () => done(server.address().port)));
+// Only this computer: a creator's folder is nobody else's business in a cafe network.
+const listen = (server, port) => new Promise((done, fail) => server.once('error', fail).listen(port, '127.0.0.1', () => done(server.address().port)));
+/** A broken address (a lone percent sign, a host that is none) gets a 404. It must not end the preview. */
+const outlive = (handle) => (req, res) => handle(req, res).catch(() => { if (!res.headersSent) res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('not here'); });
 
 /**
  * @param {{ galleryPort?: number, packsPort?: number, folders: Record<string, string>,
@@ -21,7 +24,7 @@ export async function startLab({ galleryPort = 0, packsPort = 0, folders, about 
   const boot = await readFile(join(PUBLIC, 'boot.js'), 'utf8');
   let galleryOrigin = '', port = 0;
 
-  const packs = createServer(async (req, res) => {
+  const packs = createServer(outlive(async (req, res) => {
     const answer = await servePack(new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers: req.headers['sec-fetch-dest'] ? { 'Sec-Fetch-Dest': req.headers['sec-fetch-dest'] } : {} }), {
       boot, galleryOrigins: [galleryOrigin],
       getFile: async (id, _version, file) => (Object.hasOwn(folders, id) ? readFile(join(folders[id], file)).then((bytes) => (swap && file.endsWith('.js') ? Buffer.from(bytes.toString().replaceAll(...swap)) : bytes)).catch(() => null) : null),
@@ -29,8 +32,8 @@ export async function startLab({ galleryPort = 0, packsPort = 0, folders, about 
     if (unlocked) for (const lock of ['Content-Security-Policy', 'Permissions-Policy']) answer.headers.delete(lock);
     res.writeHead(answer.status, Object.fromEntries(answer.headers));
     res.end(Buffer.from(await answer.arrayBuffer()));
-  });
-  const gallery = createServer(async (req, res) => {
+  }));
+  const gallery = createServer(outlive(async (req, res) => {
     const path = posix.normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
     const headers = { ...(unlocked ? {} : { 'Content-Security-Policy': galleryCsp(`http://*.localhost:${port}`) }), 'Permissions-Policy': 'microphone=(self)', 'Cache-Control': 'no-store' };
     if (path === '/packs.json') {
@@ -43,7 +46,7 @@ export async function startLab({ galleryPort = 0, packsPort = 0, folders, about 
     const bytes = file.startsWith(PUBLIC) ? await readFile(file).catch(() => null) : null;
     res.writeHead(bytes ? 200 : 404, { ...headers, 'Content-Type': TYPES[extname(file)] || 'text/plain; charset=utf-8' });
     res.end(bytes || 'not here');
-  });
+  }));
   galleryOrigin = `http://localhost:${await listen(gallery, galleryPort)}`;
   port = await listen(packs, packsPort);
   return { galleryOrigin, packsPort: port, close: () => { for (const s of [gallery, packs]) { s.closeAllConnections(); s.close(); } } };
