@@ -696,6 +696,9 @@
             }
           }
         },
+        "plays": {
+          "type": "boolean"
+        },
         "size_bytes": {
           "type": "integer",
           "minimum": 0

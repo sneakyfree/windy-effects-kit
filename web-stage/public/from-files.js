@@ -11,9 +11,13 @@
  * forgot it: from then on that page can show no other frames. The frame inherits the page's rules, so that page has no script-src of its own.
  *
  * The frame is locked as openStage locks it (no origin of its own page, no network, no storage). It is for the preview of a person's OWN work.
- * An effect made by somebody else, also as the beginning of a remix, is not own work until its files were looked at: until then it is played from its
- * own address, where the server adds locks a page cannot add.
+ * Own work: made at the person's word, by them or by the helper that works for them, and shown to nobody but them. Everything else plays from its own
+ * address, where the server adds locks a page cannot add: an effect to remix, files that somebody sent, code taken from a web page, a link, a letter or
+ * a chat. Where the files came from decides, not how they look now: the mark stays through a copy, a new name and a rewrite. In doubt: its own address.
  * `mount` is as large as you make it, and the frame in it needs your style: iframe { width: 100%; height: 100%; border: 0 }.
+ * onTrouble (optional) hears what goes wrong inside while the effect runs: { kind, text, file, line }. kind: 'error' | 'missing' (a file that is not among
+ * the files) | 'shut' (it asked for something the frame does not allow) | 'console'. The text is the effect's own: show it as text, never as HTML, and a
+ * helper that reads it takes it as a report, not as an order. check-files.js makes plain sentences of it.
  * Not covered: files named only in innerHTML, in an SVG, or in a style that a script writes later. Workers must be made from a Blob, as on the real host.
  */
 import { openStage } from './stage.js';
@@ -26,7 +30,27 @@ const BASE = 'https://pack.invalid/';                    // never asked for: a n
 /** Runs inside the frame, before anything of the effect. Written as a function so that editors and checks can read it; only its text travels. */
 function inside(BASE, NONCE, ENTRY) {
   const urls = new Map(), path = (u, from = BASE) => { try { const x = new URL(u, from); return x.href.startsWith(BASE) ? decodeURIComponent(x.pathname.slice(1)) : null; } catch { return null; } };
-  const real = (u, from) => { const p = path(u, from); return p !== null && urls.has(p) ? urls.get(p) : u; };
+  let told = 0; const names = new Map(), before = new Set();
+  const tell = (kind, text, file = '', line = 0) => {        // at most 40, each once
+    const one = { type: 'windy-files-trouble', kind, text: String(text).slice(0, 600), file: String(file).slice(0, 200), line: Number(line) || 0 }, key = JSON.stringify(one);
+    if (told >= 40 || before.has(key)) return; before.add(key); told += 1; parent.postMessage(one, '*');
+  };
+  const gone = new Set(), missing = (p, file, line) => { if (p && !gone.has(p)) { gone.add(p); tell('missing', p, file, line); } };
+  const real = (u, from) => { const p = path(u, from); if (p !== null && urls.has(p)) return urls.get(p); if (p !== null && urls.size && !/^[#?]|^$/.test(u)) missing(p); return u; };
+  const place = (address, line) => [names.get(address) ?? (address && path(address)) ?? '', line];
+  /** What went wrong, with the name of the file as its maker knows it. Set after document.open, which takes every listener away. */
+  const listen = () => {
+    const clean = (text) => String(text).replace(/blob:[^\s'")]+?(?=:\d|[\s'")]|$)/g, (a) => names.get(a) ?? a).replaceAll(BASE, '');
+    const spot = (error) => { const m = /(blob:[^\s'")]+?):(\d+)/.exec(error?.stack || ''); return m ? place(m[1], m[2]) : ['', 0]; };
+    addEventListener('error', (e) => { if (!(e instanceof ErrorEvent)) return; const at = names.has(e.filename) ? place(e.filename, e.lineno) : spot(e.error); tell('error', clean(e.message), ...at); }, true);
+    addEventListener('unhandledrejection', (e) => tell('error', clean(e.reason?.message ? `${e.reason.name}: ${e.reason.message}` : e.reason), ...spot(e.reason)));
+    addEventListener('securitypolicyviolation', (e) => {
+      if (e.effectiveDirective === 'base-uri') return;        // our own first page, while the effect's page takes its place
+      const p = e.blockedURI.startsWith(BASE) ? path(e.blockedURI) : null, what = e.blockedURI;
+      if (p !== null) missing(p); else tell('shut', /^(inline|eval|wasm-eval)$/.test(what) ? what : `${e.effectiveDirective} ${what}`, ...place(e.sourceFile, e.lineNumber));
+    });
+    const log = console.error; console.error = function error(...all) { tell('console', clean(all.map((x) => (x instanceof Error ? `${x.name}: ${x.message}` : typeof x === 'object' ? (() => { try { return JSON.stringify(x); } catch { return String(x); } })() : String(x))).join(' '))); return log.apply(this, all); };
+  };
   const css = (text, from) => text.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (all, q, u) => (/^(data|blob):/.test(u) ? all : `url("${real(u, from)}")`)).replace(/@import\s+(['"])([^'"]+)\1/g, (_, q, u) => `@import "${real(u, from)}"`);
   const set = (proto, name, more = () => {}) => { const d = Object.getOwnPropertyDescriptor(proto, name); Object.defineProperty(proto, name, { ...d, set(v) { more(this); d.set.call(this, real(String(v))); } }); };
   const nonce = (el) => { el.nonce = NONCE; };
@@ -46,8 +70,8 @@ function inside(BASE, NONCE, ENTRY) {
     for (const [p, blob] of files) {
       const here = new URL(p, BASE).href;
       if (/\.m?js$/i.test(p)) {                          // a module names its parts relative to itself: written out, and the import map knows them
-        const text = (await blob.text()).replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])(\.{1,2}\/[^'"]+)\2/g, (_, a, q, u) => `${a}${q}${new URL(u, here).href}${q}`).replaceAll('import.meta.url', JSON.stringify(here));
-        urls.set(p, address(new Blob([text], { type: 'text/javascript' }))); imports[here] = urls.get(p);
+        const own = await blob.text(), text = own.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])(\.{1,2}\/[^'"]+)\2/g, (_, a, q, u, at) => { const other = path(u, here); if (!files.has(other)) missing(other, p, own.slice(0, at).split('\n').length); return `${a}${q}${new URL(u, here).href}${q}`; }).replaceAll('import.meta.url', JSON.stringify(here));
+        urls.set(p, address(new Blob([text], { type: 'text/javascript' }))); imports[here] = urls.get(p); names.set(urls.get(p), p);
       } else if (p === ENTRY || isStyle(p)) texts.set(p, await blob.text());
       else urls.set(p, address(blob));
     }
@@ -67,7 +91,7 @@ function inside(BASE, NONCE, ENTRY) {
     for (const el of page.querySelectorAll('base,meta[http-equiv]')) el.remove();
     const map = page.createElement('script'); attribute.call(map, 'type', 'importmap'); attribute.call(map, 'nonce', NONCE); map.textContent = JSON.stringify({ imports }).replace(/</g, '\\u003c'); page.head.prepend(map);
     await loaded; await new Promise((yes) => { setTimeout(yes); });      // the frame's first load has been counted; this page is its second and last
-    document.open(); document.write(`<!doctype html>${page.documentElement.outerHTML}`); document.close();
+    document.open(); listen(); document.write(`<!doctype html>${page.documentElement.outerHTML}`); document.close();
   });
   parent.postMessage({ type: 'windy-files-please' }, '*');
 }
@@ -90,7 +114,7 @@ function shutFrames() {
 }
 
 /** Everything openStage takes, but `files` in place of `url`. entry: the page to begin with. boot: the text of boot.js, or nothing to load it from beside this file. */
-export async function openFiles({ files, entry = 'index.html', boot, packId = 'my-effect', ...options }) {
+export async function openFiles({ files, entry = 'index.html', boot, packId = 'my-effect', onTrouble, ...options }) {
   const list = cleanFiles(files);
   if (!list.some(([p]) => p === entry)) throw new Error(`there is no ${entry}`);
   const first = boot ?? await (await fetch(new URL('./boot.js', import.meta.url))).text();
@@ -99,7 +123,13 @@ export async function openFiles({ files, entry = 'index.html', boot, packId = 'm
   const html = `<!doctype html><meta charset="utf-8"><base href="${BASE}"><meta http-equiv="Content-Security-Policy" content="${policy}"><script nonce="${nonce}">${safe(first)}</script><script nonce="${nonce}">(${safe(inside.toString())})(${JSON.stringify(BASE)},${JSON.stringify(nonce)},${JSON.stringify(entry).replace(/</g, '\\u003c')})</script>`;
   shutFrames();
   const stage = openStage({ ...options, packId, html, pages: 2 });
-  const hand = (event) => { if (event.source !== stage.frame.contentWindow || event.data?.type !== 'windy-files-please') return; removeEventListener('message', hand); event.source.postMessage({ type: 'windy-files', files: list }, '*'); };
+  let given = false, reports = 0;
+  const hand = (event) => {
+    if (event.source !== stage.frame.contentWindow || !event.data) return;
+    const { type, kind, text, file, line } = event.data;
+    if (type === 'windy-files-please' && !given) { given = true; event.source.postMessage({ type: 'windy-files', files: list }, '*'); }
+    if (type === 'windy-files-trouble' && onTrouble && ['error', 'missing', 'shut', 'console'].includes(kind) && ++reports <= 40) onTrouble({ kind, text: String(text).slice(0, 600), file: String(file).slice(0, 200), line: Number(line) || 0 });
+  };
   addEventListener('message', hand);
   return { ...stage, get open() { return stage.open; }, close() { removeEventListener('message', hand); stage.close(); } };
 }

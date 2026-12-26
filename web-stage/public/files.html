@@ -9,20 +9,26 @@
   <style>
     html, body { margin: 0; height: 100%; background: #101418; color: #fff; font: 16px system-ui, sans-serif; }
     #mount { position: fixed; inset: 0; } iframe { width: 100%; height: 100%; border: 0; }
-    label, #says { position: relative; display: block; padding: 1rem; }
+    label, #says { position: relative; display: block; padding: 1rem; } #says { white-space: pre-line; max-width: 70ch; } #check { position: relative; margin: 0 1rem; font: inherit; }
   </style>
 </head>
 <body>
   <div id="mount"></div>
   <label>The folder of your effect: <input id="folder" type="file" webkitdirectory></label>
+  <button id="check" hidden>Check it</button>
   <div id="says" role="status"></div>
   <script type="module">
     import { openFiles } from './from-files.js';
-    let stage; const says = (text) => { document.querySelector('#says').textContent = text; };
+    let stage, files; const button = document.querySelector('#check'), says = (text) => { document.querySelector('#says').textContent = text; };
     document.querySelector('#folder').addEventListener('change', async ({ target }) => {
       stage?.close();
-      const files = Object.fromEntries([...target.files].map((file) => [file.webkitRelativePath.split('/').slice(1).join('/'), file]).filter(([name]) => !name.split('/').some((part) => part.startsWith('.'))));
+      files = Object.fromEntries([...target.files].map((file) => [file.webkitRelativePath.split('/').slice(1).join('/'), file]).filter(([name]) => !name.split('/').some((part) => part.startsWith('.'))));
       try { stage = await openFiles({ files, mount: document.querySelector('#mount'), onEvent: (e) => { if (e.type === 'ready') { says(''); stage.send({ type: 'moment', name: 'start', t: 0 }); } if (e.type === 'failed') says(`It stopped: ${e.why}`); } }); } catch (error) { says(error.message); }
+      button.hidden = false;
+    });
+    button.addEventListener('click', async () => {
+      stage?.close(); button.disabled = true;
+      try { const { checkFiles } = await import('./check-files.js'); says((await checkFiles({ files, mount: document.querySelector('#mount'), onStep: says })).says); } catch (error) { says(error.message); } finally { button.disabled = false; }
     });
   </script>
 </body>
